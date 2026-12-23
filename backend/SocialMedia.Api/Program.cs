@@ -11,12 +11,15 @@ using SocialMedia.Api.Domain;
 using SocialMedia.Api.Features.Auth;
 using SocialMedia.Api.Features.Comments;
 using SocialMedia.Api.Features.Notifications;
+using SocialMedia.Api.Features.Moderation;
+using SocialMedia.Api.Features.Messages;
 using SocialMedia.Api.Features.Posts;
 using SocialMedia.Api.Features.SocialGraph;
 using SocialMedia.Api.Features.Users;
 using SocialMedia.Api.Infrastructure;
 
-var builder = WebApplication.CreateBuilder(args);
+var moderatorCommand = args.Length == 2 && args[0] == "grant-moderator";
+var builder = WebApplication.CreateBuilder(moderatorCommand ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
 var authSection = builder.Configuration.GetRequiredSection(AuthOptions.SectionName);
@@ -97,6 +100,11 @@ builder.Services.AddScoped<Visibility>();
 builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<CommentService>();
 builder.Services.AddScoped<FollowService>();
+builder.Services.AddScoped<SocialPairLock>();
+builder.Services.AddScoped<BlockService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<ModerationService>();
+builder.Services.AddScoped<ConversationService>();
 builder.Services.AddSingleton<AvatarStorage>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -147,6 +155,12 @@ builder.Services.AddOpenApi(options =>
 });
 
 var app = builder.Build();
+if (moderatorCommand)
+{
+    await ModeratorProvisioning.GrantAsync(app.Services, args[1]);
+    Console.WriteLine("Moderator role granted.");
+    return;
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())

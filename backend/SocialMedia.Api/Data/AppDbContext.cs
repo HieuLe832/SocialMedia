@@ -16,6 +16,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
     public DbSet<Block> Blocks => Set<Block>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Report> Reports => Set<Report>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<ConversationReadState> ConversationReadStates => Set<ConversationReadState>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -51,6 +55,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(post => post.Content).HasMaxLength(Post.MaxContentLength).IsRequired();
             entity.HasIndex(post => new { post.AuthorId, post.CreatedAt, post.Id }).IsDescending(false, true, true);
             entity.HasIndex(post => new { post.CreatedAt, post.Id }).IsDescending();
+            entity.HasIndex(post => post.AuthorId).IsUnique().HasFilter("\"IsPinned\" = TRUE");
             entity.HasOne(post => post.Author)
                 .WithMany()
                 .HasForeignKey(post => post.AuthorId)
@@ -136,6 +141,54 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .HasForeignKey(notification => notification.PostId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(notification => notification.Comment).WithMany()
                 .HasForeignKey(notification => notification.CommentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Report>(entity =>
+        {
+            entity.ToTable("Reports");
+            entity.HasKey(report => report.Id);
+            entity.Property(report => report.TargetType).HasConversion<string>().HasMaxLength(10);
+            entity.Property(report => report.Status).HasConversion<string>().HasMaxLength(10);
+            entity.Property(report => report.TargetPreview).HasMaxLength(Post.MaxContentLength);
+            entity.Property(report => report.Reason).HasMaxLength(500);
+            entity.Property(report => report.ResolutionNotes).HasMaxLength(500);
+            entity.Property(report => report.Decision).HasMaxLength(20);
+            entity.HasIndex(report => new { report.ReporterId, report.TargetType, report.TargetId }).IsUnique().HasFilter("\"Status\" = 'Pending'");
+            entity.HasIndex(report => new { report.Status, report.CreatedAt, report.Id }).IsDescending(false, true, true);
+            entity.HasOne(report => report.Reporter).WithMany().HasForeignKey(report => report.ReporterId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(report => report.ResolvedBy).WithMany().HasForeignKey(report => report.ResolvedById).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Conversation>(entity =>
+        {
+            entity.ToTable("Conversations", table => table.HasCheckConstraint("CK_Conversations_OrderedParticipants", "\"FirstUserId\" < \"SecondUserId\""));
+            entity.HasKey(conversation => conversation.Id);
+            entity.HasIndex(conversation => new { conversation.FirstUserId, conversation.SecondUserId }).IsUnique();
+            entity.HasIndex(conversation => new { conversation.FirstUserId, conversation.LastActivityAt, conversation.Id }).IsDescending(false, true, true);
+            entity.HasIndex(conversation => new { conversation.SecondUserId, conversation.LastActivityAt, conversation.Id }).IsDescending(false, true, true);
+            entity.HasOne(conversation => conversation.FirstUser).WithMany().HasForeignKey(conversation => conversation.FirstUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(conversation => conversation.SecondUser).WithMany().HasForeignKey(conversation => conversation.SecondUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Message>(entity =>
+        {
+            entity.ToTable("Messages", table => table.HasCheckConstraint("CK_Messages_ContentNotBlank", "length(btrim(\"Content\")) > 0"));
+            entity.HasKey(message => message.Id);
+            entity.Property(message => message.Sequence).UseIdentityAlwaysColumn();
+            entity.Property(message => message.Content).HasMaxLength(Message.MaxContentLength).IsRequired();
+            entity.HasIndex(message => new { message.ConversationId, message.Sequence }).IsUnique().IsDescending(false, true);
+            entity.HasOne(message => message.Conversation).WithMany(conversation => conversation.Messages)
+                .HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(message => message.Sender).WithMany().HasForeignKey(message => message.SenderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ConversationReadState>(entity =>
+        {
+            entity.ToTable("ConversationReadStates", table => table.HasCheckConstraint("CK_ConversationReadStates_Nonnegative", "\"LastReadSequence\" >= 0"));
+            entity.HasKey(state => new { state.ConversationId, state.UserId });
+            entity.HasOne(state => state.Conversation).WithMany(conversation => conversation.ReadStates)
+                .HasForeignKey(state => state.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(state => state.User).WithMany().HasForeignKey(state => state.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

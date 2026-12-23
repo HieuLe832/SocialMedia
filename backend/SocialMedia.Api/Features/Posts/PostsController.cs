@@ -65,6 +65,24 @@ public sealed class PostsController(PostService posts) : ControllerBase
         CancellationToken cancellationToken = default) =>
         Ok(await posts.UserPostsAsync(User.UserId(), id, cursor, limit, cancellationToken));
 
+    [HttpGet("search")]
+    [ProducesResponseType<PostPageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PostPageResponse>> Search(
+        [FromQuery, Required, StringLength(100)] string query, [FromQuery] string? cursor,
+        [FromQuery, Range(1, 100)] int limit = 20, CancellationToken cancellationToken = default) =>
+        Ok(await posts.SearchAsync(User.UserId(), query, cursor, limit, cancellationToken));
+
+    [HttpPut("/api/v1/users/me/pinned-post")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Pin(PinPostRequest request, CancellationToken cancellationToken)
+    {
+        await posts.PinAsync(User.UserId(), request.PostId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut("{id:guid}/like")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -8,17 +8,17 @@ using SocialMedia.Api.Infrastructure;
 
 namespace SocialMedia.Api.Features.SocialGraph;
 
-public sealed class FollowService(AppDbContext db, Visibility visibility, NotificationWriter notifications, TimeProvider time)
+public sealed class FollowService(AppDbContext db, Visibility visibility, NotificationWriter notifications, TimeProvider time, SocialPairLock pairLock)
 {
     public async Task FollowAsync(Guid viewerId, Guid targetId, CancellationToken cancellationToken)
     {
         if (viewerId == targetId)
             throw new ApiException(400, "You cannot follow yourself.");
-        await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
-
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await pairLock.AcquireAsync(viewerId, targetId, cancellationToken);
+            await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
             var now = time.GetUtcNow();
             var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO "Follows" ("FollowerId", "FolloweeId", "CreatedAt")

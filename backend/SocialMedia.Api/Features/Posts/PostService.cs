@@ -62,6 +62,31 @@ public sealed class PostService(AppDbContext db, TimeProvider time, Visibility v
         return await ReadPageAsync(visibility.Posts(viewerId).Where(post => post.AuthorId == authorId), viewerId, cursor, limit, cancellationToken);
     }
 
+    public Task<PostPageResponse> SearchAsync(Guid viewerId, string query, string? cursor, int limit, CancellationToken cancellationToken)
+    {
+        var term = query.Trim().ToLowerInvariant();
+        if (term.Length == 0 || term.Contains('\0'))
+            throw new ApiException(400, "Enter a search query.");
+        return ReadPageAsync(visibility.Posts(viewerId).Where(post => post.Content.ToLower().Contains(term)), viewerId, cursor, limit, cancellationToken);
+    }
+
+    public async Task PinAsync(Guid viewerId, Guid? postId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Serialize changes to the one pinned post for this account.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Users\" WHERE \"Id\" = {viewerId} FOR UPDATE", cancellationToken);
+        await db.Posts.Where(post => post.AuthorId == viewerId && post.IsPinned)
+            .ExecuteUpdateAsync(update => update.SetProperty(post => post.IsPinned, false), cancellationToken);
+        if (postId is { } id)
+        {
+            var changed = await visibility.Posts(viewerId).Where(post => post.Id == id && post.AuthorId == viewerId)
+                .ExecuteUpdateAsync(update => update.SetProperty(post => post.IsPinned, true), cancellationToken);
+            if (changed == 0)
+                await ThrowWriteFailureAsync(viewerId, id, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task LikeAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
     {
         var authorId = await visibility.Posts(viewerId).Where(post => post.Id == postId)
@@ -186,7 +211,8 @@ public sealed class PostService(AppDbContext db, TimeProvider time, Visibility v
             post.Likes.Count(like => users.Contains(like.UserId)),
             post.Likes.Any(like => like.UserId == viewerId),
             comments.Count(comment => comment.PostId == post.Id),
-            post.Bookmarks.Where(bookmark => bookmark.UserId == viewerId).Select(bookmark => (DateTimeOffset?)bookmark.CreatedAt).FirstOrDefault()));
+            post.Bookmarks.Where(bookmark => bookmark.UserId == viewerId).Select(bookmark => (DateTimeOffset?)bookmark.CreatedAt).FirstOrDefault(),
+            post.IsPinned));
     }
 
     private async Task ThrowWriteFailureAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)

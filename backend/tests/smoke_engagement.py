@@ -127,9 +127,7 @@ def main():
     alice.request("PUT", post_path(carol_post_id) + "/bookmark", 204, token=alice_token)
     assert len(alice.request("GET", API + "/users/me/bookmarks", 200, token=alice_token)["items"]) == 2
 
-    # Seed an existing block until the block API is introduced next milestone.
-    db_sql(f'''INSERT INTO "Blocks" ("BlockerId", "BlockedId", "CreatedAt")
-        VALUES ({sql_uuid(carol_id)}, {sql_uuid(alice_id)}, now());''')
+    carol.request("PUT", user_path(alice_id) + "/block", 204, token=carol_token)
     alice.request("GET", user_path(carol_id), 404, token=alice_token)
     carol.request("GET", user_path(alice_id), 404, token=carol_token)
     alice.request("PUT", user_path(carol_id) + "/follow", 404, token=alice_token)

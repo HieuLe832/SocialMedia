@@ -16,7 +16,8 @@ public sealed record PostResponse(
     int LikeCount,
     bool IsLikedByMe,
     int CommentCount,
-    DateTimeOffset? BookmarkedAt)
+    DateTimeOffset? BookmarkedAt,
+    bool IsPinned)
 {
     public bool IsBookmarkedByMe => BookmarkedAt is not null;
 }
@@ -26,3 +27,5 @@ public sealed record PostPageResponse(IReadOnlyList<PostResponse> Items, string?
 public sealed record BookmarkResponse(PostResponse Post, DateTimeOffset SavedAt);
 
 public sealed record BookmarkPageResponse(IReadOnlyList<BookmarkResponse> Items, string? NextCursor);
+
+public sealed record PinPostRequest(Guid? PostId);

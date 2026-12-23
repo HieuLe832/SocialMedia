@@ -9,6 +9,7 @@ public sealed class Post
     public AppUser Author { get; set; } = null!;
     public string Content { get; set; } = string.Empty;
     public bool IsHidden { get; set; }
+    public bool IsPinned { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public ICollection<PostLike> Likes { get; set; } = [];

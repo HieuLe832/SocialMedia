@@ -33,7 +33,8 @@ class Client:
             response = error
         with response:
             data = response.read()
-            assert response.status == expected, f"{method} {path}: expected {expected}, got {response.status}"
+            expected_codes = (expected,) if isinstance(expected, int) else expected
+            assert response.status in expected_codes, f"{method} {path}: expected {expected}, got {response.status}"
             return json.loads(data) if "json" in response.headers.get("Content-Type", "") and data else data
 
     def refresh_cookie(self):

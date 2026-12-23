@@ -39,6 +39,15 @@ public sealed class UsersController(UserService users) : ControllerBase
         CancellationToken cancellationToken = default) =>
         Ok(await users.SearchAsync(User.UserId(), query, page, pageSize, cancellationToken));
 
+    [HttpGet("suggestions")]
+    [ProducesResponseType<PageResponse<UserSuggestionResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PageResponse<UserSuggestionResponse>>> Suggestions(
+        [FromQuery, Range(1, 10000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        Ok(await users.SuggestionsAsync(User.UserId(), page, pageSize, cancellationToken));
+
     [HttpPut("me/avatar")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(AvatarStorage.MaxFileSize + 16 * 1024)]
