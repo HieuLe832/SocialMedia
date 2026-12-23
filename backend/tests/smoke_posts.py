@@ -1,7 +1,7 @@
 """Run against the local API and its Compose PostgreSQL database.
 
-Creates three disposable accounts and posts. Seeds follow and moderation states
-directly in the database while their dedicated routes are being developed.
+Creates three disposable accounts and posts. Seeds moderation and timestamp fixtures
+directly in the database while moderation routes are being developed.
 """
 
 import concurrent.futures
@@ -68,12 +68,11 @@ def main():
     profile_posts = alice.request("GET", API + f"/users/{bob_id}/posts", 200, token=alice_token)
     assert {post["id"] for post in profile_posts["items"]} == {bob_post_id, hidden_id}
 
-    # These fixtures represent existing follows and moderation data. Giving three
+    alice.request("PUT", API + f"/users/{bob_id}/follow", 204, token=alice_token)
+    # These fixtures represent existing moderation data. Giving three
     # posts the same timestamp also exercises the UUID tie-break in pagination.
     post_ids = ", ".join(sql_uuid(post_id) for post_id in (first_id, second_id, bob_post_id))
     db_sql(f"""
-        INSERT INTO "Follows" ("FollowerId", "FolloweeId", "CreatedAt")
-        VALUES ({sql_uuid(alice_id)}, {sql_uuid(bob_id)}, now());
         UPDATE "Posts" SET "CreatedAt" = TIMESTAMPTZ '2026-01-01 00:00:00+00' WHERE "Id" IN ({post_ids});
         UPDATE "Posts" SET "IsHidden" = TRUE WHERE "Id" = {sql_uuid(hidden_id)};
     """)

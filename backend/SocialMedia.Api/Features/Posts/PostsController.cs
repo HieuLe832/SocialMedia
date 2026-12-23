@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SocialMedia.Api.Features.Users;
 using SocialMedia.Api.Infrastructure;
 
 namespace SocialMedia.Api.Features.Posts;
@@ -81,4 +82,40 @@ public sealed class PostsController(PostService posts) : ControllerBase
         await posts.UnlikeAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("{id:guid}/likes")]
+    [ProducesResponseType<PageResponse<UserSummaryResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PageResponse<UserSummaryResponse>>> Likes(Guid id,
+        [FromQuery, Range(1, 10000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        Ok(await posts.LikesAsync(User.UserId(), id, page, pageSize, cancellationToken));
+
+    [HttpPut("{id:guid}/bookmark")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Bookmark(Guid id, CancellationToken cancellationToken)
+    {
+        await posts.BookmarkAsync(User.UserId(), id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/bookmark")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveBookmark(Guid id, CancellationToken cancellationToken)
+    {
+        await posts.RemoveBookmarkAsync(User.UserId(), id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("/api/v1/users/me/bookmarks")]
+    [ProducesResponseType<BookmarkPageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BookmarkPageResponse>> Bookmarks(
+        [FromQuery] string? cursor,
+        [FromQuery, Range(1, 100)] int limit = 20,
+        CancellationToken cancellationToken = default) =>
+        Ok(await posts.BookmarksAsync(User.UserId(), cursor, limit, cancellationToken));
 }

@@ -26,7 +26,8 @@ public sealed class UsersController(UserService users) : ControllerBase
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProfileResponse>> GetProfile(Guid id) => Ok(await users.GetProfileAsync(id));
+    public async Task<ActionResult<ProfileResponse>> GetProfile(Guid id, CancellationToken cancellationToken) =>
+        Ok(await users.GetProfileAsync(User.UserId(), id, cancellationToken));
 
     [HttpGet]
     [ProducesResponseType<PageResponse<ProfileResponse>>(StatusCodes.Status200OK)]
@@ -36,7 +37,7 @@ public sealed class UsersController(UserService users) : ControllerBase
         [FromQuery, Range(1, 10000)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await users.SearchAsync(query, page, pageSize, cancellationToken));
+        Ok(await users.SearchAsync(User.UserId(), query, page, pageSize, cancellationToken));
 
     [HttpPut("me/avatar")]
     [Consumes("multipart/form-data")]

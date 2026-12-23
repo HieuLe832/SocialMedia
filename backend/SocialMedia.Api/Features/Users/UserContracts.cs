@@ -3,11 +3,10 @@ using SocialMedia.Api.Domain;
 
 namespace SocialMedia.Api.Features.Users;
 
-public sealed record ProfileResponse(Guid Id, string Username, string DisplayName, string Bio, string? AvatarUrl, DateTimeOffset CreatedAt)
-{
-    public static ProfileResponse From(AppUser user) =>
-        new(user.Id, user.UserName!, user.DisplayName, user.Bio, user.AvatarUrl, user.CreatedAt);
-}
+public sealed record ProfileResponse(Guid Id, string Username, string DisplayName, string Bio, string? AvatarUrl,
+    DateTimeOffset CreatedAt, int FollowerCount, int FollowingCount, bool IsFollowedByMe);
+
+public sealed record UserSummaryResponse(Guid Id, string Username, string DisplayName, string? AvatarUrl);
 
 public sealed record AccountResponse(Guid Id, string Username, string Email, string DisplayName, string Bio, string? AvatarUrl, DateTimeOffset CreatedAt)
 {

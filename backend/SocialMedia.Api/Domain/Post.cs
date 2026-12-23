@@ -12,4 +12,6 @@ public sealed class Post
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public ICollection<PostLike> Likes { get; set; } = [];
+    public ICollection<Comment> Comments { get; set; } = [];
+    public ICollection<Bookmark> Bookmarks { get; set; } = [];
 }

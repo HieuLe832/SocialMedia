@@ -1,28 +1,26 @@
 using System.Buffers.Binary;
 using Microsoft.AspNetCore.WebUtilities;
-using SocialMedia.Api.Infrastructure;
+namespace SocialMedia.Api.Infrastructure;
 
-namespace SocialMedia.Api.Features.Posts;
-
-internal readonly record struct PostCursor(DateTimeOffset CreatedAt, Guid Id)
+internal readonly record struct TimelineCursor(DateTimeOffset CreatedAt, Guid Id)
 {
-    public static PostCursor? Decode(string? value)
+    public static TimelineCursor? Decode(string? value)
     {
         if (value is null)
             return null;
 
         if (value.Length != 32)
-            throw new ApiException(400, "Invalid post cursor.");
+            throw new ApiException(400, "Invalid cursor.");
 
         try
         {
             var bytes = WebEncoders.Base64UrlDecode(value);
             var ticks = BinaryPrimitives.ReadInt64BigEndian(bytes.AsSpan(0, 8));
-            return new PostCursor(new DateTimeOffset(ticks, TimeSpan.Zero), new Guid(bytes.AsSpan(8, 16)));
+            return new TimelineCursor(new DateTimeOffset(ticks, TimeSpan.Zero), new Guid(bytes.AsSpan(8, 16)));
         }
         catch (Exception exception) when (exception is FormatException or ArgumentException)
         {
-            throw new ApiException(400, "Invalid post cursor.");
+            throw new ApiException(400, "Invalid cursor.");
         }
     }
 

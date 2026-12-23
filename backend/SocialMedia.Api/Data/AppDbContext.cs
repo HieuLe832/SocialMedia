@@ -12,6 +12,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostLike> PostLikes => Set<PostLike>();
     public DbSet<Follow> Follows => Set<Follow>();
+    public DbSet<Comment> Comments => Set<Comment>();
+    public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
+    public DbSet<Block> Blocks => Set<Block>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -75,6 +79,63 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .HasForeignKey(follow => follow.FollowerId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(follow => follow.Followee).WithMany()
                 .HasForeignKey(follow => follow.FolloweeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Comment>(entity =>
+        {
+            entity.ToTable("Comments", table =>
+            {
+                table.HasCheckConstraint("CK_Comments_Content", "(\"DeletedAt\" IS NULL AND length(btrim(\"Content\")) > 0) OR (\"DeletedAt\" IS NOT NULL AND \"Content\" = '')");
+                table.HasCheckConstraint("CK_Comments_DistinctParent", "\"ParentCommentId\" <> \"Id\"");
+            });
+            entity.HasKey(comment => comment.Id);
+            entity.HasAlternateKey(comment => new { comment.Id, comment.PostId });
+            entity.Property(comment => comment.Content).HasMaxLength(Comment.MaxContentLength).IsRequired();
+            entity.HasIndex(comment => new { comment.PostId, comment.ParentCommentId, comment.CreatedAt, comment.Id }).IsDescending(false, false, true, true);
+            entity.HasOne(comment => comment.Post).WithMany(post => post.Comments)
+                .HasForeignKey(comment => comment.PostId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(comment => comment.Author).WithMany()
+                .HasForeignKey(comment => comment.AuthorId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(comment => comment.Parent).WithMany(comment => comment.Replies)
+                .HasForeignKey(comment => new { comment.ParentCommentId, comment.PostId })
+                .HasPrincipalKey(comment => new { comment.Id, comment.PostId }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Bookmark>(entity =>
+        {
+            entity.ToTable("Bookmarks");
+            entity.HasKey(bookmark => new { bookmark.PostId, bookmark.UserId });
+            entity.HasIndex(bookmark => new { bookmark.UserId, bookmark.CreatedAt, bookmark.PostId }).IsDescending(false, true, true);
+            entity.HasOne(bookmark => bookmark.Post).WithMany(post => post.Bookmarks)
+                .HasForeignKey(bookmark => bookmark.PostId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(bookmark => bookmark.User).WithMany()
+                .HasForeignKey(bookmark => bookmark.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Block>(entity =>
+        {
+            entity.ToTable("Blocks", table => table.HasCheckConstraint("CK_Blocks_DistinctUsers", "\"BlockerId\" <> \"BlockedId\""));
+            entity.HasKey(block => new { block.BlockerId, block.BlockedId });
+            entity.HasOne(block => block.Blocker).WithMany()
+                .HasForeignKey(block => block.BlockerId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(block => block.Blocked).WithMany()
+                .HasForeignKey(block => block.BlockedId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("Notifications", table => table.HasCheckConstraint("CK_Notifications_DistinctUsers", "\"RecipientId\" <> \"ActorId\""));
+            entity.HasKey(notification => notification.Id);
+            entity.Property(notification => notification.Type).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(notification => new { notification.RecipientId, notification.CreatedAt, notification.Id }).IsDescending(false, true, true);
+            entity.HasOne(notification => notification.Recipient).WithMany()
+                .HasForeignKey(notification => notification.RecipientId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(notification => notification.Actor).WithMany()
+                .HasForeignKey(notification => notification.ActorId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(notification => notification.Post).WithMany()
+                .HasForeignKey(notification => notification.PostId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(notification => notification.Comment).WithMany()
+                .HasForeignKey(notification => notification.CommentId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

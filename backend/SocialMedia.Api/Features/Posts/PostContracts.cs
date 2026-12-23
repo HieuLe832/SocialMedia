@@ -14,6 +14,15 @@ public sealed record PostResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     int LikeCount,
-    bool IsLikedByMe);
+    bool IsLikedByMe,
+    int CommentCount,
+    DateTimeOffset? BookmarkedAt)
+{
+    public bool IsBookmarkedByMe => BookmarkedAt is not null;
+}
 
 public sealed record PostPageResponse(IReadOnlyList<PostResponse> Items, string? NextCursor);
+
+public sealed record BookmarkResponse(PostResponse Post, DateTimeOffset SavedAt);
+
+public sealed record BookmarkPageResponse(IReadOnlyList<BookmarkResponse> Items, string? NextCursor);

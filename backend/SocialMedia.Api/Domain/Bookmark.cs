@@ -1,0 +1,10 @@
+namespace SocialMedia.Api.Domain;
+
+public sealed class Bookmark
+{
+    public Guid PostId { get; set; }
+    public Post Post { get; set; } = null!;
+    public Guid UserId { get; set; }
+    public AppUser User { get; set; } = null!;
+    public DateTimeOffset CreatedAt { get; set; }
+}
