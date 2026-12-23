@@ -1,0 +1,50 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SocialMedia.Api.Infrastructure;
+
+namespace SocialMedia.Api.Features.Users;
+
+[ApiController]
+[Authorize]
+[Route("api/v1/users")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+public sealed class UsersController(UserService users) : ControllerBase
+{
+    [HttpGet("me")]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AccountResponse>> GetMe() => Ok(await users.GetMeAsync(User.UserId()));
+
+    [HttpPatch("me")]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AccountResponse>> UpdateMe(UpdateProfileRequest request) =>
+        Ok(await users.UpdateAsync(User.UserId(), request));
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProfileResponse>> GetProfile(Guid id) => Ok(await users.GetProfileAsync(id));
+
+    [HttpGet]
+    [ProducesResponseType<PageResponse<ProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PageResponse<ProfileResponse>>> Search(
+        [FromQuery, Required, StringLength(80)] string query,
+        [FromQuery, Range(1, 10000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        Ok(await users.SearchAsync(query, page, pageSize, cancellationToken));
+
+    [HttpPut("me/avatar")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(AvatarStorage.MaxFileSize + 16 * 1024)]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    public async Task<ActionResult<AccountResponse>> UpdateAvatar([Required] IFormFile image, CancellationToken cancellationToken) =>
+        Ok(await users.UpdateAvatarAsync(User.UserId(), image, cancellationToken));
+}
