@@ -119,8 +119,16 @@ def main():
     bob.request("POST", API + "/auth/logout", 204, token=bob_access, headers=CSRF)
 
     document = alice.request("GET", "/openapi/v1.json", 200)
-    operations = [(path, method) for path, methods in document["paths"].items() for method in methods if method in {"get", "post", "put", "patch", "delete"}]
-    assert len(operations) == 12, f"Expected 12 OpenAPI operations, got {len(operations)}"
+    operations = {(path, method) for path, methods in document["paths"].items() for method in methods if method in {"get", "post", "put", "patch", "delete"}}
+    expected = {
+        (API + "/auth/register", "post"), (API + "/auth/login", "post"),
+        (API + "/auth/refresh", "post"), (API + "/auth/logout", "post"),
+        (API + "/auth/sessions", "get"), (API + "/auth/sessions/{id}", "delete"),
+        (API + "/auth/password", "put"), (API + "/users/me", "get"),
+        (API + "/users/me", "patch"), (API + "/users/{id}", "get"),
+        (API + "/users", "get"), (API + "/users/me/avatar", "put"),
+    }
+    assert expected <= operations, f"Missing auth/profile OpenAPI routes: {expected - operations}"
     assert document["components"]["securitySchemes"]["Bearer"]["scheme"] == "bearer"
     assert document["paths"][API + "/users/me"]["get"]["security"] == [{"Bearer": []}]
     print("PASS: all 12 auth/profile routes, authorization, persistence, refresh rotation, revocation, avatar upload, and OpenAPI")

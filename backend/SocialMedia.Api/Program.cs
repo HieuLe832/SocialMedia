@@ -9,6 +9,7 @@ using Microsoft.OpenApi;
 using SocialMedia.Api.Data;
 using SocialMedia.Api.Domain;
 using SocialMedia.Api.Features.Auth;
+using SocialMedia.Api.Features.Posts;
 using SocialMedia.Api.Features.Users;
 using SocialMedia.Api.Infrastructure;
 
@@ -88,6 +89,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<PostService>();
 builder.Services.AddSingleton<AvatarStorage>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
