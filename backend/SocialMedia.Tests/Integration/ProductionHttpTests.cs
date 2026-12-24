@@ -101,6 +101,9 @@ public sealed class ProductionHttpTests : ApiTest
         Assert.NotEqual(previous, current);
         using var deleted = await Validate();
         Assert.Equal(HttpStatusCode.NotFound, deleted.StatusCode);
+        Assert.True(deleted.Headers.CacheControl?.Private == true);
+        Assert.True(deleted.Headers.CacheControl?.NoCache == true);
+        Assert.Equal("nosniff", Assert.Single(deleted.Headers.GetValues("X-Content-Type-Options")));
         using var newer = await client.GetAsync(current);
         Assert.Equal(HttpStatusCode.OK, newer.StatusCode);
     }

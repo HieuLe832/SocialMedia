@@ -19,11 +19,17 @@ public sealed class RequestSummaryMiddleware(RequestDelegate next, ILogger<Reque
         if (method is not ("GET" or "HEAD" or "POST" or "PUT" or "PATCH" or "DELETE" or "OPTIONS"))
             method = "OTHER";
         var api = context.Request.Path.StartsWithSegments("/api/v1");
+        var avatar = context.Request.Path.StartsWithSegments("/uploads/avatars");
         context.Response.OnStarting(() =>
         {
             context.Response.Headers["X-Trace-Id"] = traceId;
             if (api)
                 context.Response.Headers.CacheControl = "no-store";
+            if (avatar && context.Response.StatusCode >= 400)
+            {
+                context.Response.Headers.CacheControl = "private, no-cache";
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            }
             return Task.CompletedTask;
         });
 

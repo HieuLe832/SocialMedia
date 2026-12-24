@@ -36,7 +36,35 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none"
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "FAIL",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -187,7 +215,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(mach_http_requests_total{status=~\"5..\"}[1m]))",
+          "expr": "sum(rate(mach_http_requests_total{status=~\"5..\"}[1m])) or (0 * sum(rate(mach_http_requests_total[1m])))",
           "legendFormat": "API 5xx",
           "datasource": {
             "type": "prometheus",
@@ -225,7 +253,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(caddy_http_requests_total{code=\"503\"}[1m]))",
+          "expr": "sum(rate(caddy_http_request_duration_seconds_count{handler=\"subroute\",code=\"503\"}[1m])) or (0 * sum(rate(caddy_http_request_duration_seconds_count{handler=\"subroute\"}[1m])))",
           "legendFormat": "Caddy 503",
           "datasource": {
             "type": "prometheus",
