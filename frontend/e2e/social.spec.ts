@@ -14,6 +14,60 @@ async function register(page: Page, username: string, name: string) {
   await expect(page.getByRole("heading", { name: "Bảng tin" })).toBeVisible();
 }
 
+test("desktop layout fills the available width on profile and messages pages", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await register(page, "e2e_layout", "Layout");
+  await page
+    .getByRole("navigation", { name: "Điều hướng chính" })
+    .getByRole("link", { name: "Trang cá nhân" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Trang cá nhân" }),
+  ).toBeVisible();
+
+  const measure = () =>
+    page.locator(".app-layout").evaluate((layout) => {
+      const bounds = layout.getBoundingClientRect();
+      return {
+        left: bounds.left,
+        right: document.documentElement.clientWidth - bounds.right,
+        contentWidth: layout.querySelector("main")!.getBoundingClientRect()
+          .width,
+        overflow:
+          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+
+  const laptop = await measure();
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const desktop = await measure();
+  expect(desktop.left).toBeLessThanOrEqual(32);
+  expect(desktop.right).toBeLessThanOrEqual(32);
+  expect(desktop.contentWidth - laptop.contentWidth).toBeGreaterThan(450);
+  expect(desktop.overflow).toBe(false);
+  await expect(page.locator(".rightbar")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("desktop-profile.png") });
+
+  for (const width of [1280, 1111, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect((await measure()).overflow).toBe(false);
+  }
+
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page
+    .getByRole("navigation", { name: "Điều hướng chính" })
+    .getByRole("link", { name: "Tin nhắn" })
+    .click();
+  await expect(page.locator(".app-layout.wide-content")).toBeVisible();
+  const messages = await measure();
+  expect(messages.left).toBeLessThanOrEqual(32);
+  expect(messages.right).toBeLessThanOrEqual(32);
+  expect(messages.contentWidth).toBeGreaterThan(desktop.contentWidth);
+  expect(messages.overflow).toBe(false);
+});
+
 test("two accounts follow, interact, exchange messages, reload and enforce blocking", async ({
   page,
   browser,
