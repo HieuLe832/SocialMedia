@@ -262,7 +262,7 @@ function ProfileForm({ account }: { account: Account }) {
   return (
     <>
       <div className="row avatar-settings">
-        <Avatar user={session!.user} size={76} />
+        <Avatar user={session!.user} size={64} />
         <div>
           <label className="btn secondary file-button">
             <ImagePlus size={18} /> Đổi ảnh đại diện

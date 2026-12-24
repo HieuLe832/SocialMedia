@@ -77,7 +77,7 @@ function Node({
 }) {
   return (
     <div className="system-node">
-      <MachIcon name={icon} size={38} />
+      <MachIcon name={icon} size={32} />
       <strong>{name}</strong>
       <span>{detail}</span>
     </div>
@@ -188,7 +188,7 @@ function Requests() {
       <ol className="system-steps">
         {flow.steps.map(([layer, name, detail]) => (
           <li key={name}>
-            <span className="system-step-layer"><MachIcon name={layerIcons[layer]} size={29} /> {layer}</span>
+            <span className="system-step-layer"><MachIcon name={layerIcons[layer]} size={24} /> {layer}</span>
             <div>
               <strong>{name}</strong>
               <p>{detail}</p>
@@ -220,15 +220,15 @@ export function SystemPage() {
             <p>Theo dõi luồng xử lý dữ liệu và hoạt động của hệ thống.</p>
           </div>
           <div className="system-summary">
-            <div><MachIcon name="api" size={30} /><span><strong>50</strong> REST operations</span></div>
-            <div><MachIcon name="layers" size={30} /><span><strong>4</strong> Backend projects</span></div>
-            <div><MachIcon name="database" size={30} /><span><strong>1</strong> PostgreSQL DB</span></div>
+            <div><MachIcon name="api" size={25} /><span><strong>50</strong> REST operations</span></div>
+            <div><MachIcon name="layers" size={25} /><span><strong>4</strong> Backend projects</span></div>
+            <div><MachIcon name="database" size={25} /><span><strong>1</strong> PostgreSQL DB</span></div>
           </div>
         </div>
         <nav className="system-view-nav" aria-label="Sơ đồ hệ thống">
           {views.map(({ id, label, icon }) => (
             <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
-              <MachIcon name={icon} size={30} /> {label}
+              <MachIcon name={icon} size={24} /> {label}
             </button>
           ))}
         </nav>

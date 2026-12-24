@@ -57,7 +57,7 @@ export function Messages() {
               key={item.id}
               className={"conversation-row" + (item.id === id ? " active" : "")}
             >
-              <Avatar user={item.otherUser} size={46} />
+              <Avatar user={item.otherUser} size={36} />
               <div>
                 <strong>{item.otherUser.displayName}</strong>
                 <small>

@@ -3,7 +3,7 @@
   overflow: hidden;
 }
 .architecture-panel .system-section-heading {
-  padding: 21px 25px;
+  padding: 17px 20px;
   margin: 0;
   align-items: center;
 }
@@ -14,8 +14,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 10px 14px;
-  font-size: 13px;
+  padding: 7px 11px;
+  font-size: 12px;
 }
 .architecture-workspace {
   display: grid;
@@ -43,7 +43,7 @@
 }
 .architecture-diagram {
   position: relative;
-  min-height: 366px;
+  min-height: 330px;
   width: 100%;
   max-width: 720px;
   margin-inline: auto;
@@ -114,12 +114,12 @@
   font-weight: 700;
 }
 .architecture-node strong {
-  font-size: clamp(16px, 1.55vw, 20px);
+  font-size: clamp(15px, 1.35vw, 18px);
   letter-spacing: -0.3px;
 }
 .architecture-node small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .architecture-node:hover, .architecture-node:focus-visible {
   border-color: #626873;
@@ -153,10 +153,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 26px;
+  gap: 8px;
+  padding: 20px;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: 13px;
 }
 .architecture-project-name {
   display: flex;
@@ -167,7 +167,7 @@
   min-width: 0;
 }
 .architecture-detail h3 {
-  font-size: 22px;
+  font-size: 18px;
   letter-spacing: -0.6px;
 }
 .architecture-detail p, .architecture-insight p {
@@ -176,9 +176,9 @@
 .architecture-references {
   display: grid;
   width: 100%;
-  gap: 12px;
+  gap: 10px;
   border-block: 1px solid var(--border);
-  padding: 17px 0;
+  padding: 13px 0;
   margin: 6px 0;
 }
 .architecture-references > div {
@@ -236,8 +236,8 @@
   display: flex;
   gap: 14px;
   background: #f8f9fa;
-  padding: 19px 25px;
-  font-size: 14px;
+  padding: 15px 20px;
+  font-size: 13px;
   color: var(--accent-dark);
 }
 .architecture-insight svg {

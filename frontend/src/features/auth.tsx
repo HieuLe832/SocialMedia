@@ -40,11 +40,11 @@ function ConnectionIllustration() {
           </g>
         ))}
       </svg>
-      <span className="auth-illustration-node top-left"><MachIcon name="people" size={57} /></span>
-      <span className="auth-illustration-node top-right"><MachIcon name="chat" size={57} /></span>
-      <span className="auth-illustration-node bottom-left"><MachIcon name="heart" size={54} /></span>
-      <span className="auth-illustration-node bottom-right"><MachIcon name="sparkle" size={54} /></span>
-      <span className="auth-face"><AnimatedFace size={92} gaze={gaze} /></span>
+      <span className="auth-illustration-node top-left"><MachIcon name="people" size={46} /></span>
+      <span className="auth-illustration-node top-right"><MachIcon name="chat" size={46} /></span>
+      <span className="auth-illustration-node bottom-left"><MachIcon name="heart" size={44} /></span>
+      <span className="auth-illustration-node bottom-right"><MachIcon name="sparkle" size={44} /></span>
+      <span className="auth-face"><AnimatedFace size={76} gaze={gaze} /></span>
     </div>
   );
 }

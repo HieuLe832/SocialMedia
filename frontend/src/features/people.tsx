@@ -117,7 +117,7 @@ function ProfileContent({ id }: { id: string }) {
         <div className="profile-cover" />
         <div className="profile-main">
           <div className="profile-top">
-            <Avatar user={user} size={92} />
+            <Avatar user={user} size={80} />
             <div className="row profile-action">
               {mine ? (
                 <Link className="btn secondary" to="/settings">

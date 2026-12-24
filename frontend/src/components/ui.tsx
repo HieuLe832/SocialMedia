@@ -14,7 +14,7 @@ import type { UserSummary } from "../api/types";
 
 export function Avatar({
   user,
-  size = 44,
+  size = 36,
 }: {
   user: UserSummary;
   size?: number;
@@ -57,7 +57,7 @@ export function Avatar({
 export function UserLink({
   user,
   subtitle = true,
-  size = 42,
+  size = 34,
 }: {
   user: UserSummary;
   subtitle?: boolean;
@@ -77,7 +77,7 @@ export function UserLink({
 export function Loading() {
   return (
     <div className="state" role="status">
-      <LoaderCircle className="spin" size={24} /> Đang tải…
+      <LoaderCircle className="spin" size={20} /> Đang tải…
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function ErrorState({
 export function Empty({
   title,
   children,
-  icon = <MachIcon name="inbox" size={38} />,
+  icon = <MachIcon name="inbox" size={32} />,
 }: {
   title: string;
   children?: ReactNode;

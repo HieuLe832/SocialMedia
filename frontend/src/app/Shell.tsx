@@ -56,7 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
           to="/#composer"
           aria-label="Bài viết mới"
         >
-          <MachIcon name="compose" size={30} />
+          <MachIcon name="compose" size={24} />
           <span>Bài viết mới</span>
         </Link>
         <nav aria-label="Điều hướng chính">
@@ -70,14 +70,14 @@ export function Shell({ children }: { children: ReactNode }) {
                 "nav-link" + (isActive ? " active" : "")
               }
             >
-              <MachIcon name={icon} size={32} />
+              <MachIcon name={icon} size={24} />
               <span>{label}</span>
               {!!count && <b className="nav-count">{count}</b>}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-account">
-          <UserLink user={user} size={40} />
+          <UserLink user={user} size={32} />
           <button
             className="icon-btn"
             title="Đăng xuất"
@@ -85,18 +85,18 @@ export function Shell({ children }: { children: ReactNode }) {
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
           >
-            <LogOut size={18} />
+            <LogOut size={16} />
           </button>
         </div>
         <ErrorState error={logout.error} />
       </aside>
       <header className="mobile-header">
         <Link className="mobile-create" to="/#composer" aria-label="Bài viết mới">
-          <MachIcon name="compose" size={28} />
+          <MachIcon name="compose" size={23} />
           <span>Bài viết mới</span>
         </Link>
         <Link to={"/u/" + user.id} aria-label="Trang cá nhân">
-          <Avatar user={user} size={36} />
+          <Avatar user={user} size={32} />
         </Link>
       </header>
       <main className="main-content">{children}</main>
@@ -109,7 +109,7 @@ export function Shell({ children }: { children: ReactNode }) {
               navigate("/search?q=" + encodeURIComponent(search.trim()));
             }}
           >
-            <Search size={20} />
+            <Search size={17} />
             <input
               aria-label="Tìm kiếm"
               placeholder="Tìm kiếm"
@@ -130,13 +130,13 @@ export function Shell({ children }: { children: ReactNode }) {
             to={to}
             aria-label={label}
           >
-            <MachIcon name={icon} size={27} />
+            <MachIcon name={icon} size={23} />
             {!!count && <i className="mobile-dot" />}
             <small>{label}</small>
           </NavLink>
         ))}
         <NavLink to="/settings" aria-label="Cài đặt">
-          <MachIcon name="settings" size={27} />
+          <MachIcon name="settings" size={23} />
           <small>Cài đặt</small>
         </NavLink>
       </nav>
@@ -151,7 +151,7 @@ function SuggestedPerson({ suggestion }: { suggestion: Suggestion }) {
   return (
     <div>
       <div className="suggestion-row">
-        <UserLink user={suggestion.user} size={39} />
+        <UserLink user={suggestion.user} size={32} />
         <button
           className="btn small secondary"
           disabled={follow.isPending || follow.isSuccess}
@@ -173,7 +173,7 @@ function Suggestions() {
   });
   return (
     <section className="panel suggestions">
-      <h2><MachIcon name="people" size={26} /> Gợi ý kết nối</h2>
+      <h2><MachIcon name="people" size={22} /> Gợi ý kết nối</h2>
       <p className="section-hint">Gặp gỡ những người mới</p>
       {users.isPending ? (
         <p className="muted">Đang tải…</p>

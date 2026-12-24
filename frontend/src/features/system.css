@@ -3,9 +3,9 @@
   --system-canvas: #f7f8fa;
   --system-grid: #d6dae1;
   --system-pulse: #2768e2;
-  max-width: 1520px;
+  max-width: 1340px;
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 0 24px;
 }
 .system-header {
   display: flex;
@@ -15,8 +15,8 @@
 }
 .system-main {
   display: grid;
-  gap: 16px;
-  padding: 22px 0 28px;
+  gap: 13px;
+  padding: 18px 0 26px;
 }
 .system-intro {
   display: flex;
@@ -26,24 +26,24 @@
   gap: 16px;
 }
 .system-intro h1 {
-  font-size: clamp(27px, 3vw, 36px);
-  letter-spacing: -1.2px;
+  font-size: clamp(24px, 2.3vw, 30px);
+  letter-spacing: -0.8px;
 }
 .system-intro p, .system-section-heading p {
   color: var(--muted);
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .system-summary {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .system-summary > div {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 10px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -51,7 +51,7 @@
 .system-summary strong {
   display: block;
   color: var(--ink);
-  font-size: 22px;
+  font-size: 19px;
   letter-spacing: -0.6px;
   line-height: 1.1;
   margin-bottom: 3px;
@@ -78,10 +78,10 @@
 .system-view-nav button {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   min-width: 0;
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 6px 12px;
+  font-size: 13px;
   text-align: left;
 }
 .system-view-nav button,
@@ -93,7 +93,7 @@
   border-radius: 7px;
   color: #50545c;
   font-weight: 600;
-  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), box-shadow var(--control-transition);
+  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), box-shadow var(--control-transition), transform var(--control-transition);
 }
 .system-view-nav button:hover,
 .architecture-modes button:hover,
@@ -114,12 +114,13 @@
 .activity-mode button:active {
   background: var(--control-pressed);
   box-shadow: var(--control-inset);
+  transform: scale(0.97);
 }
 .system-panel {
-  padding: 24px;
+  padding: 19px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 13px;
+  border-radius: 12px;
   box-shadow: 0 2px 3px #20242d04;
   min-width: 0;
 }
@@ -129,13 +130,13 @@
   align-items: flex-start;
   gap: 15px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .system-section-heading h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 21px;
+  font-size: 18px;
 }
 .system-page code {
   font-family: "SFMono-Regular", Consolas, monospace;
@@ -152,7 +153,7 @@
   display: grid;
   grid-template-columns: minmax(125px, 1fr) 66px minmax(340px, 2.5fr) 66px minmax(155px, 1.13fr);
   align-items: center;
-  padding: 29px 17px 18px;
+  padding: 22px 14px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background-color: var(--system-canvas);
@@ -185,9 +186,9 @@
 .system-node {
   display: grid;
   align-content: start;
-  gap: 8px;
-  min-height: 148px;
-  padding: 16px;
+  gap: 6px;
+  min-height: 128px;
+  padding: 12px;
   border-radius: 10px;
   border: 1px solid #d8dbe2;
   background: white;
@@ -199,7 +200,7 @@
   color: var(--accent);
 }
 .system-node strong {
-  font-size: 15px;
+  font-size: 14px;
 }
 .system-node span, .system-secondary-node span {
   color: var(--muted);
@@ -290,11 +291,11 @@
 .system-flow-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 6px;
+  margin-bottom: 15px;
 }
 .system-flow-options button {
-  padding: 10px 15px;
+  padding: 7px 11px;
   font-size: 13px;
 }
 .system-flow-options button,
@@ -318,13 +319,14 @@
 .activity-scenarios button:active {
   background: var(--control-pressed);
   box-shadow: var(--control-inset);
+  transform: scale(0.97);
 }
 .system-endpoint, .system-response {
   background: #f1f2f5;
   border: 1px solid #dde0e6;
   border-radius: 9px;
   color: var(--accent-dark);
-  padding: 14px 18px;
+  padding: 10px 14px;
 }
 .system-endpoint code {
   font-size: 14px;
@@ -334,7 +336,7 @@
   padding: 0 0 0 20px;
   margin: 15px 0;
   display: grid;
-  gap: 17px;
+  gap: 13px;
   list-style: none;
 }
 .system-steps li {
@@ -370,7 +372,7 @@
 .system-steps li > div {
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 12px 16px;
+  padding: 9px 12px;
   min-width: 0;
   overflow-wrap: anywhere;
 }

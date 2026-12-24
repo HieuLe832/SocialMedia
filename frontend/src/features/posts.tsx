@@ -33,7 +33,7 @@ export function Composer() {
   return (
     <section className="panel composer" id="composer">
       <div className="composer-header">
-        <Avatar user={session!.user} size={45} />
+        <Avatar user={session!.user} size={36} />
         <div>
           <strong>Chia sẻ điều gì đó</strong>
           <small>Hôm nay bạn đang nghĩ gì?</small>
@@ -73,7 +73,7 @@ export function Feed() {
       <Composer />
       <div className="feed-heading">
         <h2>
-          <MachIcon name="sparkle" size={24} /> Dành cho bạn
+          <MachIcon name="sparkle" size={20} /> Dành cho bạn
         </h2>
         <span>Gần đây nhất</span>
       </div>
@@ -114,7 +114,7 @@ export function PostList({
       )}
       {!query.isPending && !query.error && !posts.length && (
         <div className="panel">
-          <Empty title={empty} icon={<MachIcon name="compose" size={42} />}>
+          <Empty title={empty} icon={<MachIcon name="compose" size={34} />}>
             {children}
           </Empty>
         </div>
@@ -184,7 +184,7 @@ export function PostCard({
         </span>
         <details className="post-menu">
           <summary aria-label="Tùy chọn bài viết">
-            <MoreHorizontal size={22} />
+            <MoreHorizontal size={18} />
           </summary>
           <div
             className="menu-popover"
@@ -249,11 +249,11 @@ export function PostCard({
           disabled={like.isPending}
           onClick={() => like.mutate(!liked)}
         >
-          <MachIcon name="heart" size={22} />
+          <MachIcon name="heart" size={18} />
           <span>{liked ? "Đã thích" : "Thích"}</span>
         </button>
         <Link to={path}>
-          <MachIcon name="chat" size={22} />
+          <MachIcon name="chat" size={18} />
           <span>Bình luận</span>
         </Link>
         <button
@@ -263,7 +263,7 @@ export function PostCard({
           disabled={bookmark.isPending}
           onClick={() => bookmark.mutate(!saved)}
         >
-          <MachIcon name="bookmark" size={22} />
+          <MachIcon name="bookmark" size={18} />
           <span>{saved ? "Đã lưu" : "Lưu"}</span>
         </button>
       </div>
@@ -419,7 +419,7 @@ function CommentRow({
   );
   return (
     <div className="comment-row">
-      <UserLink user={comment.author} size={34} />
+      <UserLink user={comment.author} size={30} />
       <small className="muted">
         {timeAgo(comment.createdAt)}
         {comment.updatedAt && " · Đã sửa"}
