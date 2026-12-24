@@ -21,10 +21,26 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
   await expect(page).toHaveURL(/\/system$/);
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bản đồ hoạt động" })).toBeVisible();
+  const app = await page.context().newPage();
+  try {
+    await register(app, "e2e_observed", "Observed");
+    await expect(page.getByText("POST /api/v1/auth/register", { exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+  }
   await page.screenshot({
     path: testInfo.outputPath("system-overview.png"),
     fullPage: true,
   });
+  await page.getByRole("button", { name: "Diễn tập" }).click();
+  await page.getByRole("button", { name: "Đăng bài" }).click();
+  await page.getByRole("button", { name: "Chạy diễn tập" }).click();
+  await expect(page.getByText("Post composer", { exact: true })).toBeVisible();
+  await expect(page.getByText("PostsController.Create", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Dừng diễn tập" }).click();
+  await page.getByRole("button", { name: "Triển khai" }).click();
+  await expect(page.getByText("PostgreSQL 17")).toBeVisible();
   await page.getByRole("button", { name: "Clean Architecture" }).click();
   await page.getByRole("button", { name: /Infrastructure/ }).click();
   await expect(page.getByText("ServiceRegistration.cs")).toBeVisible();

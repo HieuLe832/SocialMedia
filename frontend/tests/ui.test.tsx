@@ -103,6 +103,21 @@ it("keeps the system map available even if the API cannot restore a session", as
   expect(screen.getByText("PostgreSQL 17")).toBeTruthy();
 });
 
+it("explores the activity graph and runs a clearly labeled request replay", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/system");
+  expect(await screen.findByRole("heading", { name: "Bản đồ hoạt động" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "PostgreSQL 17" }));
+  expect(screen.getByText("AppDbContext · Npgsql")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Diễn tập" }));
+  fireEvent.click(screen.getByRole("button", { name: "Đăng bài" }));
+  fireEvent.click(screen.getByRole("button", { name: "Chạy diễn tập" }));
+  expect(screen.getByText("POST /api/v1/posts")).toBeTruthy();
+  expect(screen.getByText("Post composer")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Dừng diễn tập" }));
+  expect(screen.getByRole("button", { name: "Chạy diễn tập" })).toBeTruthy();
+});
+
 it("renders feed, publishes a post and updates the like state through the API", async () => {
   api.setSession(login);
   let items = [post];

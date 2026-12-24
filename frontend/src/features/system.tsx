@@ -12,9 +12,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Brand } from "../components/ui";
+import { ActivityMap, type RequestFlow } from "./system-activity";
 import "./system.css";
 
 const views = [
+  { id: "activity", label: "Hoạt động", Icon: Activity },
   { id: "deployment", label: "Triển khai", Icon: Network },
   { id: "architecture", label: "Clean Architecture", Icon: Layers },
   { id: "requests", label: "Luồng request", Icon: Split },
@@ -51,7 +53,7 @@ const layers = [
   },
 ] as const;
 
-const flows = [
+const flows: RequestFlow[] = [
   {
     label: "Bảng tin",
     endpoint: "GET /api/v1/feed",
@@ -286,7 +288,7 @@ function Requests() {
 }
 
 export function SystemPage() {
-  const [view, setView] = useState<(typeof views)[number]["id"]>("deployment");
+  const [view, setView] = useState<(typeof views)[number]["id"]>("activity");
   return (
     <div className="system-page">
       <header className="system-header">
@@ -314,6 +316,7 @@ export function SystemPage() {
             </button>
           ))}
         </nav>
+        {view === "activity" && <ActivityMap flows={flows} />}
         {view === "deployment" && <Deployment />}
         {view === "architecture" && <Architecture />}
         {view === "requests" && <Requests />}

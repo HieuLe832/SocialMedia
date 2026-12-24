@@ -20,6 +20,27 @@ const json = (data: unknown, status = 200) =>
 
 afterEach(() => vi.restoreAllMocks());
 
+it("observes HTTP responses without recording private request data", async () => {
+  const observe = vi.fn();
+  const client = new ApiClient(async () => json({ private: "response" }, 403), observe);
+  await expect(client.write("/posts/private-id/comments?query=secret", "POST", { content: "secret" })).rejects.toMatchObject({ status: 403 });
+  expect(observe).toHaveBeenCalledWith({
+    method: "POST",
+    route: "/api/v1/posts/{id}/comments",
+    status: 403,
+    durationMs: expect.any(Number),
+    timestamp: expect.any(Number),
+  });
+  expect(JSON.stringify(observe.mock.calls)).not.toMatch(/private|secret/);
+});
+
+it("observes connection errors while preserving the API error contract", async () => {
+  const observe = vi.fn();
+  const client = new ApiClient(async () => { throw new Error("private message"); }, observe);
+  await expect(client.get("/feed")).rejects.toMatchObject({ status: 0 });
+  expect(observe).toHaveBeenCalledWith(expect.objectContaining({ method: "GET", route: "/api/v1/feed", status: 0 }));
+});
+
 describe("API session", () => {
   it("uses a single cookie refresh for simultaneous unauthorized requests", async () => {
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {

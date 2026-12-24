@@ -1,4 +1,5 @@
 import type { Account, AuthResponse } from "./types";
+import { activityMethod, activityRoute, publishRequestActivity, type RequestActivity } from "./activity";
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -21,6 +22,7 @@ export class ApiClient {
 
   constructor(
     private readonly fetcher: Fetcher = (url, init) => fetch(url, init),
+    private readonly observe?: (event: RequestActivity) => void,
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -66,6 +68,20 @@ export class ApiClient {
     if (init.body && typeof init.body === "string")
       headers.set("Content-Type", "application/json");
     let response: Response;
+    const started = performance.now();
+    const record = (status: number) => {
+      try {
+        this.observe?.({
+          method: activityMethod(init.method),
+          route: activityRoute(path),
+          status,
+          durationMs: Math.round(performance.now() - started),
+          timestamp: Date.now(),
+        });
+      } catch {
+        // Observability must not interfere with a product request.
+      }
+    };
     try {
       response = await this.fetcher("/api/v1" + path, {
         ...init,
@@ -74,8 +90,10 @@ export class ApiClient {
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
+      record(0);
       throw new ApiError(0, "Không thể kết nối máy chủ. Vui lòng thử lại.");
     }
+    record(response.status);
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
       const errors = Object.values(problem.errors ?? {})
@@ -187,7 +205,7 @@ export class ApiClient {
   }
 }
 
-export const api = new ApiClient();
+export const api = new ApiClient(undefined, publishRequestActivity);
 
 export function url(
   path: string,
