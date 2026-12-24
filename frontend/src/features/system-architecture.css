@@ -12,14 +12,14 @@
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  background: #edf2ee;
+  background: #edeef1;
 }
 .architecture-modes button {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 10px 14px;
-  color: #50655a;
+  color: #555b65;
   font-size: 13px;
   font-weight: 650;
   border-radius: 7px;
@@ -27,7 +27,7 @@
 .architecture-modes button[aria-pressed="true"] {
   background: white;
   color: var(--accent-dark);
-  box-shadow: 0 1px 4px #223f3220;
+  box-shadow: 0 1px 4px #20242d16;
 }
 .architecture-workspace {
   display: grid;
@@ -37,12 +37,10 @@
 .architecture-map {
   display: grid;
   grid-template-rows: auto 1fr;
-  background-color: #102d27;
-  background-image:
-    radial-gradient(ellipse at 50% 50%, #245446aa, transparent 70%),
-    radial-gradient(#a2d4bf29 1px, transparent 1px);
-  background-size: auto, 20px 20px;
-  padding: 18px 5% 11px;
+  background-color: var(--system-canvas);
+  background-image: radial-gradient(var(--system-grid) 0.8px, transparent 0.8px);
+  background-size: 20px 20px;
+  padding: 18px 5% 18px;
 }
 .architecture-legend, .architecture-legend span {
   display: flex;
@@ -50,7 +48,7 @@
   gap: 8px;
 }
 .architecture-legend {
-  color: #bcd4cc;
+  color: var(--muted);
   justify-content: space-between;
   margin-bottom: 10px;
   font-size: 12px;
@@ -65,20 +63,18 @@
 .architecture-core {
   position: absolute;
   inset: 32.5% 25% 0;
-  border: 1px dashed #7cc9ae70;
-  border-radius: 21px;
-  background: #79d6b308;
+  border: 1px dashed #aab2c0;
+  border-radius: 16px;
+  background: #e7eaf04d;
   text-align: center;
 }
 .architecture-core span {
   display: inline-block;
   transform: translateY(-65%);
   padding: 0 9px;
-  background: #1a4036;
-  color: #a8dfc9;
-  font: 600 10px/1.6 "Segoe UI", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 1.3px;
+  background: var(--system-canvas);
+  color: #626873;
+  font: 600 11px/1.6 system-ui, sans-serif;
 }
 .architecture-diagram > svg {
   position: absolute;
@@ -96,24 +92,37 @@
   align-content: center;
   align-items: center;
   text-align: left;
-  gap: 4px 13px;
-  padding: 0;
-  border: 1px solid #628578;
-  border-radius: 14px;
-  background: #1b3d35;
-  color: #f7fffb;
-  box-shadow: 0 5px 14px #071d1726;
+  gap: 4px 12px;
+  padding: 3px;
+  border: 1px solid #d0d5de;
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 3px 8px #20242d0b;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.architecture-node span {
+.architecture-node-icon {
   grid-row: span 2;
   display: grid;
   place-items: center;
+  position: relative;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  color: var(--tint);
-  background: color-mix(in srgb, var(--tint) 12%, transparent);
-  font-size: 19px;
+}
+.architecture-node-icon i {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid white;
+  color: white;
+  font-size: 11px;
+  font-style: normal;
   font-weight: 700;
 }
 .architecture-node strong {
@@ -121,43 +130,34 @@
   letter-spacing: -0.3px;
 }
 .architecture-node small {
-  color: #c2d6cf;
+  color: var(--muted);
   font-size: 13px;
 }
 .architecture-node:hover, .architecture-node:focus-visible {
-  border-color: #b6ffe1;
-  outline-color: white;
+  border-color: #626873;
+  outline-color: var(--system-pulse);
 }
 .architecture-node[aria-pressed="true"] {
-  background: #cef6e3;
-  border-color: #baffdd;
-  color: #103d30;
-  box-shadow: 0 0 0 4px #65dfab30, 0 0 32px #57f6a628;
-}
-.architecture-node[aria-pressed="true"] span {
-  background: #19634e;
-  color: #e1fff1;
-}
-.architecture-node[aria-pressed="true"] small {
-  color: #2e604e;
+  background: white;
+  border-color: #525965;
+  color: var(--ink);
+  outline: 2px solid #424650;
+  outline-offset: 2px;
+  box-shadow: 0 5px 12px #20242d13;
 }
 .architecture-node-api {
-  --tint: #a0d9ff;
   top: 4%;
   left: 2%;
 }
 .architecture-node-infrastructure {
-  --tint: #e1c1ff;
   top: 4%;
   right: 2%;
 }
 .architecture-node-application {
-  --tint: #85f1c7;
   top: 39%;
   left: 30%;
 }
 .architecture-node-domain {
-  --tint: #ffda93;
   top: 74%;
   left: 30%;
 }
@@ -170,16 +170,20 @@
   overflow-wrap: anywhere;
   font-size: 14px;
 }
-.architecture-detail > code:first-child {
+.architecture-project-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent-dark);
   font-weight: bold;
+  min-width: 0;
 }
 .architecture-detail h3 {
   font-size: 22px;
   letter-spacing: -0.6px;
 }
 .architecture-detail p, .architecture-insight p {
-  color: #4e6057;
+  color: #5f646d;
 }
 .architecture-references {
   display: grid;
@@ -196,7 +200,7 @@
   font-size: 13px;
 }
 .architecture-references dt {
-  color: #596b61;
+  color: #616671;
   flex-shrink: 0;
 }
 .architecture-references dd {
@@ -210,7 +214,7 @@
   gap: 7px;
   border-radius: 6px;
   padding: 8px 10px;
-  background: #eff5f0;
+  background: #f1f2f5;
   color: var(--accent-dark);
 }
 .architecture-progress {
@@ -243,7 +247,7 @@
 .architecture-insight {
   display: flex;
   gap: 14px;
-  background: #f5faf6;
+  background: #f8f9fa;
   padding: 19px 25px;
   font-size: 14px;
   color: var(--accent-dark);
@@ -301,19 +305,20 @@
     border-radius: 10px;
     text-align: center;
   }
-  .architecture-node span {
-    width: auto;
-    height: 20px;
-    font-size: 15px;
-    background: none;
+  .architecture-node-icon {
+    width: 30px;
+    height: 30px;
   }
-  .architecture-node span svg {
-    width: 18px;
-    height: 18px;
+  .architecture-node-icon svg {
+    width: 28px;
+    height: 28px;
   }
-  .architecture-node[aria-pressed="true"] span {
-    color: var(--accent-dark);
-    background: none;
+  .architecture-node-icon i {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+    top: -3px;
+    right: -5px;
   }
   .architecture-node strong {
     font-size: clamp(13px, 3.8vw, 17px);

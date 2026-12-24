@@ -7,15 +7,15 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity, ArrowUpRight, Code2, Database, Globe, HardDrive,
-  Layers, Play, Radar, Server, ShieldCheck, Square,
+  ArrowUpRight, Play, Square,
 } from "lucide-react";
+import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { requestActivity } from "../api/activity";
 import { groupRequests, useLiveActivity, type LiveActivityEvent } from "../api/live-activity";
 import { useAuth } from "../app/auth";
 import "./system-activity.css";
 
-type FlowLayer = "Frontend" | "API" | "Application" | "Domain" | "Infrastructure" | "PostgreSQL";
+export type FlowLayer = "Frontend" | "API" | "Application" | "Domain" | "Infrastructure" | "PostgreSQL";
 
 export interface RequestFlow {
   label: string;
@@ -24,12 +24,17 @@ export interface RequestFlow {
   steps: [layer: FlowLayer, name: string, detail: string][];
 }
 
+export const layerIcons: Record<FlowLayer, MachIconName> = {
+  Frontend: "browser", API: "api", Application: "layers",
+  Domain: "shield", Infrastructure: "adapter", PostgreSQL: "database",
+};
+
 const nodes = [
   {
     id: "frontend",
     label: "React",
     sub: "Trình duyệt",
-    icon: Globe,
+    icon: "browser",
     wide: [12, 15],
     narrow: [17, 10],
     detail: "ApiClient · TanStack Query",
@@ -39,7 +44,7 @@ const nodes = [
     id: "proxy",
     label: "HTTP proxy",
     sub: "Vite / Caddy",
-    icon: Server,
+    icon: "server",
     wide: [35, 15],
     narrow: [50, 10],
     detail: "Same-origin reverse proxy",
@@ -49,7 +54,7 @@ const nodes = [
     id: "api",
     label: "ASP.NET API",
     sub: ".NET 10",
-    icon: Radar,
+    icon: "api",
     wide: [50, 39],
     narrow: [50, 30],
     detail: "JWT · Controllers · Middleware",
@@ -59,7 +64,7 @@ const nodes = [
     id: "application",
     label: "Application",
     sub: "Use cases",
-    icon: Layers,
+    icon: "layers",
     wide: [74, 15],
     narrow: [83, 30],
     detail: "Commands · Queries · Ports",
@@ -69,7 +74,7 @@ const nodes = [
     id: "domain",
     label: "Domain",
     sub: "Business rules",
-    icon: ShieldCheck,
+    icon: "shield",
     wide: [88, 40],
     narrow: [83, 52],
     detail: "ContentRules · ReportDecisionPolicy",
@@ -79,7 +84,7 @@ const nodes = [
     id: "infrastructure",
     label: "Infrastructure",
     sub: "EF adapters",
-    icon: Code2,
+    icon: "adapter",
     wide: [68, 64],
     narrow: [50, 52],
     detail: "EF Core · Identity",
@@ -89,7 +94,7 @@ const nodes = [
     id: "postgres",
     label: "PostgreSQL 17",
     sub: "Persistent data",
-    icon: Database,
+    icon: "database",
     wide: [88, 83],
     narrow: [83, 76],
     detail: "AppDbContext · Npgsql",
@@ -99,7 +104,7 @@ const nodes = [
     id: "avatars",
     label: "Avatar volume",
     sub: "File storage",
-    icon: HardDrive,
+    icon: "storage",
     wide: [53, 86],
     narrow: [50, 76],
     detail: "AvatarStorage",
@@ -109,7 +114,7 @@ const nodes = [
     id: "prometheus",
     label: "Prometheus",
     sub: "Metrics",
-    icon: Activity,
+    icon: "metrics",
     wide: [25, 64],
     narrow: [17, 52],
     detail: "OTLP · scrape",
@@ -119,7 +124,7 @@ const nodes = [
     id: "grafana",
     label: "Grafana",
     sub: "Dashboards",
-    icon: Activity,
+    icon: "dashboard",
     wide: [12, 86],
     narrow: [17, 76],
     detail: "PromQL · Alert rules",
@@ -129,7 +134,7 @@ const nodes = [
     id: "blackbox",
     label: "Blackbox",
     sub: "Health probes",
-    icon: Radar,
+    icon: "probe",
     wide: [12, 39],
     narrow: [17, 30],
     detail: "HTTPS · live · ready",
@@ -187,7 +192,7 @@ function SystemGraph({
     return () => observer.disconnect();
   }, []);
 
-  const narrow = size.width < 560;
+  const narrow = size.width < 650;
   function point(id: NodeId) {
     const node = nodes.find((item) => item.id === id)!;
     const [x, y] = narrow ? node.narrow : node.wide;
@@ -205,9 +210,6 @@ function SystemGraph({
   const apiError = liveEvents.some(event => event.phase === "completed" && (event.status ?? 0) >= 400);
   return (
     <div className={"activity-graph" + (narrow ? " compact" : "")} ref={ref} aria-label="Bản đồ các thành phần hệ thống">
-      <div className="activity-graph-caption">
-        <span>MẠCH / SYSTEM MAP</span><span>HTTP + BACKEND</span>
-      </div>
       {connections.map(([a, b]) => {
         const start = point(a), end = point(b);
         const dx = (end.x - start.x) * size.width / 100;
@@ -227,7 +229,7 @@ function SystemGraph({
           </div>
         );
       })}
-      {nodes.map(({ id, label, sub, icon: Icon }) => {
+      {nodes.map(({ id, label, sub, icon }) => {
         const { x, y } = point(id);
         return (
           <button
@@ -236,7 +238,7 @@ function SystemGraph({
             onClick={() => onSelect(id)}
             style={{ left: x + "%", top: y + "%" }}
           >
-            <Icon size={id === "api" ? 27 : 19} aria-hidden="true" />
+            <MachIcon name={icon} size={id === "api" ? 44 : 32} />
             <span><strong>{label}</strong><small>{sub}</small></span>
           </button>
         );
@@ -257,11 +259,14 @@ function LiveLog({ requests }: { requests: LiveActivityEvent[][] }) {
         <div><span className={"activity-status " + (completed?.status && completed.status < 400 ? "status-ok" : completed ? "status-error" : "status-pending")}>
           {completed?.status ?? "Đang xử lý"}</span>
           <small>{completed?.durationMs != null ? Math.round(completed.durationMs) + " ms · " : ""}{new Date(first.timestamp).toLocaleTimeString("vi-VN")}</small></div>
-        <ol className="live-steps">{trace.filter(event => event.phase === "entered").map(event => (
-          <li key={event.sequence}><span className={"live-layer " + event.layer} />
-            <div><small>{nodes.find(node => node.id === event.layer)?.label} · +{Math.max(0, event.timestamp - first.timestamp)} ms</small><strong>{event.operation}</strong></div>
-          </li>
-        ))}</ol>
+        <ol className="live-steps">{trace.filter(event => event.phase === "entered").map(event => {
+          const node = nodes.find(item => item.id === event.layer)!;
+          return (
+            <li key={event.sequence}><MachIcon name={node.icon} size={17} />
+              <div><small>{node.label} · +{Math.max(0, event.timestamp - first.timestamp)} ms</small><strong>{event.operation}</strong></div>
+            </li>
+          );
+        })}</ol>
       </li>;
     })}
   </ol>;
@@ -363,7 +368,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
         <aside className="activity-inspector">
           <div className="activity-component">
             <span className="activity-eyebrow">Thành phần đang xem</span>
-            <h3>{descriptor.label}</h3>
+            <h3><MachIcon name={descriptor.icon} size={36} /> {descriptor.label}</h3>
             <code>{descriptor.detail}</code>
             <p>{descriptor.text}</p>
           </div>
@@ -389,7 +394,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
                     {finished && <li className="replay-current"><strong>{flow.result}</strong><small>Response về trình duyệt</small></li>}
                     {flow.steps.slice(0, step + 1).reverse().map(([layer, name, detail], index) => (
                       <li key={name} className={!finished && index === 0 ? "replay-current" : ""}>
-                        <small>{layer}</small><strong>{name}</strong><p>{detail}</p>
+                        <small className="activity-layer-label"><MachIcon name={layerIcons[layer]} size={20} />{layer}</small><strong>{name}</strong><p>{detail}</p>
                       </li>
                     ))}
                   </ol>

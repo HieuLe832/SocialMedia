@@ -1,26 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Activity,
-  ArrowLeft,
-  Database,
-  Globe,
-  Layers,
-  Network,
-  Server,
-  Split,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { Brand } from "../components/ui";
-import { ActivityMap, type RequestFlow } from "./system-activity";
+import { ActivityMap, layerIcons, type RequestFlow } from "./system-activity";
 import { Architecture } from "./system-architecture";
 import "./system.css";
 
 const views = [
-  { id: "activity", label: "Hoạt động", Icon: Activity },
-  { id: "deployment", label: "Triển khai", Icon: Network },
-  { id: "architecture", label: "Clean Architecture", Icon: Layers },
-  { id: "requests", label: "Luồng request", Icon: Split },
+  { id: "activity", label: "Hoạt động", icon: "metrics" },
+  { id: "deployment", label: "Triển khai", icon: "network" },
+  { id: "architecture", label: "Clean Architecture", icon: "layers" },
+  { id: "requests", label: "Luồng request", icon: "flow" },
 ] as const;
 
 const flows: RequestFlow[] = [
@@ -77,17 +68,17 @@ const flows: RequestFlow[] = [
 ];
 
 function Node({
-  Icon,
+  icon,
   name,
   detail,
 }: {
-  Icon: LucideIcon;
+  icon: MachIconName;
   name: string;
   detail: string;
 }) {
   return (
     <div className="system-node">
-      <Icon size={25} aria-hidden="true" />
+      <MachIcon name={icon} size={38} />
       <strong>{name}</strong>
       <span>{detail}</span>
     </div>
@@ -115,18 +106,18 @@ function Deployment() {
           <code>compose.demo.yaml</code>
         </div>
         <div className="system-deployment">
-          <Node Icon={Globe} name="Trình duyệt" detail="React 18 · TypeScript · TanStack Query" />
+          <Node icon="browser" name="Trình duyệt" detail="React 18 · TypeScript · TanStack Query" />
           <Connector label="HTTPS" />
           <div className="system-boundary">
             <span className="system-boundary-label">Mạng proxy</span>
-            <Node Icon={Server} name="Caddy / web" detail="React SPA · TLS · reverse proxy" />
+            <Node icon="server" name="Caddy / web" detail="React SPA · TLS · reverse proxy" />
             <Connector label="/api · uploads" />
-            <Node Icon={Layers} name=".NET 10 / API" detail="ASP.NET Core · REST · JWT · proxy + data" />
+            <Node icon="api" name=".NET 10 / API" detail="ASP.NET Core · REST · JWT · proxy + data" />
           </div>
           <Connector label="EF Core" />
           <div className="system-boundary system-data-boundary">
             <span className="system-boundary-label">Mạng data nội bộ</span>
-            <Node Icon={Database} name="PostgreSQL 17" detail="Dữ liệu nghiệp vụ · Identity · sessions" />
+            <Node icon="database" name="PostgreSQL 17" detail="Dữ liệu nghiệp vụ · Identity · sessions" />
             <div className="system-secondary-node">
               <strong>migrate</strong>
               <span>Chạy trước API · EF migrations</span>
@@ -134,7 +125,7 @@ function Deployment() {
           </div>
         </div>
         <div className="system-storage">
-          <Database size={19} aria-hidden="true" />
+          <MachIcon name="storage" size={26} />
           <p>
             <strong>Persistent volumes</strong> · PostgreSQL lưu database, API lưu ảnh avatar trong volume riêng.
           </p>
@@ -143,7 +134,7 @@ function Deployment() {
       <section className="system-panel">
         <div className="system-section-heading">
           <div>
-            <h2><Activity size={21} /> Observability</h2>
+            <h2><MachIcon name="metrics" size={27} /> Observability</h2>
             <p>Profile monitoring tùy chọn trong Docker Compose</p>
           </div>
           <code>monitoring</code>
@@ -151,22 +142,25 @@ function Deployment() {
         <div className="system-monitor-grid">
           <div className="system-monitor-source">
             <div>
+              <MachIcon name="api" size={27} />
               <strong>API</strong>
               <small>OTLP metrics · HTTP, DB, runtime</small>
             </div>
             <div>
+              <MachIcon name="server" size={27} />
               <strong>Caddy</strong>
               <small>Prometheus scrape · :2020/metrics</small>
             </div>
             <div>
+              <MachIcon name="probe" size={27} />
               <strong>Blackbox exporter</strong>
               <small>Probes · HTTPS, live, ready</small>
             </div>
           </div>
           <Connector label="Metrics" />
-          <Node Icon={Database} name="Prometheus" detail="Chuỗi thời gian · thu thập metrics" />
+          <Node icon="metrics" name="Prometheus" detail="Chuỗi thời gian · thu thập metrics" />
           <Connector label="Dữ liệu truy vấn" />
-          <Node Icon={Activity} name="Grafana" detail="Dashboards · alert rules · localhost:3001" />
+          <Node icon="dashboard" name="Grafana" detail="Dashboards · alert rules · localhost:3001" />
         </div>
         <p className="system-note">Health checks trên cổng nội bộ API :8081. Sơ đồ mô tả cấu hình triển khai, trạng thái runtime được theo dõi trong Grafana.</p>
       </section>
@@ -195,7 +189,7 @@ function Requests() {
       <ol className="system-steps">
         {flow.steps.map(([layer, name, detail]) => (
           <li key={name}>
-            <span className="system-step-layer">{layer}</span>
+            <span className="system-step-layer"><MachIcon name={layerIcons[layer]} size={29} /> {layer}</span>
             <div>
               <strong>{name}</strong>
               <p>{detail}</p>
@@ -228,15 +222,15 @@ export function SystemPage() {
             <p>Khám phá cách Mạch xử lý dữ liệu, request và vận hành.</p>
           </div>
           <div className="system-summary">
-            <div><strong>50</strong><span>REST operations</span></div>
-            <div><strong>4</strong><span>Backend projects</span></div>
-            <div><strong>1</strong><span>PostgreSQL DB</span></div>
+            <div><MachIcon name="api" size={30} /><span><strong>50</strong> REST operations</span></div>
+            <div><MachIcon name="layers" size={30} /><span><strong>4</strong> Backend projects</span></div>
+            <div><MachIcon name="database" size={30} /><span><strong>1</strong> PostgreSQL DB</span></div>
           </div>
         </div>
         <nav className="system-view-nav" aria-label="Sơ đồ hệ thống">
-          {views.map(({ id, label, Icon }) => (
+          {views.map(({ id, label, icon }) => (
             <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
-              <Icon size={19} aria-hidden="true" /> {label}
+              <MachIcon name={icon} size={30} /> {label}
             </button>
           ))}
         </nav>

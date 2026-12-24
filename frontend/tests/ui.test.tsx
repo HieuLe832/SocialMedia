@@ -104,6 +104,35 @@ it("opens the system map from login and explores its architecture and request fl
   expect(screen.getByText("POST /api/v1/auth/login")).toBeTruthy();
 });
 
+it("uses a consistent illustrated system icon for each component across the system views", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/system");
+  const nav = within(await screen.findByRole("navigation", { name: "Sơ đồ hệ thống" }));
+  function hasIcon(element: HTMLElement, name: string) {
+    const icon = element.querySelector(`svg[data-mach-icon="${name}"]`);
+    expect(icon).toBeTruthy();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+  }
+  for (const [label, icon] of [["Hoạt động", "metrics"], ["Triển khai", "network"], ["Clean Architecture", "layers"], ["Luồng request", "flow"]]) {
+    hasIcon(nav.getByRole("button", { name: label }), icon);
+  }
+  for (const [label, icon] of [["React", "browser"], ["HTTP proxy", "server"], ["ASP.NET API", "api"], ["Application", "layers"], ["Domain", "shield"], ["Infrastructure", "adapter"], ["PostgreSQL 17", "database"], ["Avatar volume", "storage"], ["Prometheus", "metrics"], ["Grafana", "dashboard"], ["Blackbox", "probe"]]) {
+    hasIcon(screen.getByRole("button", { name: label }), icon);
+  }
+  fireEvent.click(screen.getByRole("button", { name: "PostgreSQL 17" }));
+  expect(screen.getByRole("button", { name: "PostgreSQL 17", pressed: true })).toBeTruthy();
+  hasIcon(screen.getByRole("heading", { name: "PostgreSQL 17" }), "database");
+  fireEvent.click(nav.getByRole("button", { name: "Triển khai" }));
+  hasIcon(screen.getByText("PostgreSQL 17").closest(".system-node") as HTMLElement, "database");
+  fireEvent.click(nav.getByRole("button", { name: "Clean Architecture" }));
+  hasIcon(screen.getByRole("button", { name: /Application/ }), "layers");
+  hasIcon(screen.getByRole("button", { name: /Domain/ }), "shield");
+  fireEvent.click(screen.getByRole("button", { name: "Khi đăng bài" }));
+  hasIcon(screen.getByRole("button", { name: /API/ }), "api");
+  fireEvent.click(nav.getByRole("button", { name: "Luồng request" }));
+  hasIcon(screen.getByText("Frontend").closest("li")!, "browser");
+});
+
 it("shows direct project references and isolates Domain from outer layers", async () => {
   vi.spyOn(api, "refresh").mockResolvedValue(null);
   renderApp("/system");

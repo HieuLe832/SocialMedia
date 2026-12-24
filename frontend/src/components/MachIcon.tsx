@@ -122,6 +122,106 @@ const artwork = {
       <path d="M1 19h9c0 3 2.5 5 6 5s6-2 6-5h9v8a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z" fill="#4b94fa" />
     </>
   ),
+  browser: (
+    <>
+      <rect x="2" y="4" width="28" height="24" rx="5" fill="#3978e9" />
+      <path d="M5 12h22v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" fill="#e9f5ff" />
+      <path d="M2 9a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v2H2Z" fill="#82baff" />
+      <g fill="#fff"><circle cx="7" cy="7.5" r="1" /><circle cx="10.5" cy="7.5" r="1" /><circle cx="14" cy="7.5" r="1" /></g>
+      <circle cx="16" cy="18.5" r="4.6" fill="#38b5df" />
+      <path d="M12 18.5h8m-4-4.5c-2.2 2.6-2.2 6.4 0 9m0-9c2.2 2.6 2.2 6.4 0 9" stroke="#fff" strokeWidth="1" fill="none" />
+    </>
+  ),
+  server: (
+    <>
+      <rect x="4" y="3" width="24" height="26" rx="5" fill="#5d50b6" />
+      {[5, 13, 21].map(y => <g key={y}><rect x="4" y={y} width="24" height="7" rx="2" fill="#9e90f4" /><path d={`M8 ${y + 2.5}h7`} stroke="#e7e3ff" strokeWidth="1.8" strokeLinecap="round" /><circle cx="23" cy={y + 3.5} r="1.7" fill="#e4ffad" /></g>)}
+    </>
+  ),
+  api: (
+    <>
+      <rect x="2" y="4" width="28" height="24" rx="7" fill="#ec7857" />
+      <path d="M2 12V9a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v3Z" fill="#ffb08f" />
+      <path d="m11 15-4 4 4 4m10-8 4 4-4 4m-3-9-4 10" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="7" cy="8" r="1.3" fill="#fff4e9" /><circle cx="11" cy="8" r="1.3" fill="#fff4e9" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="m2 21 14-7 14 7-14 9Z" fill="#5b44b9" />
+      <path d="m2 16 14-7 14 7-14 9Z" fill="#8a71de" />
+      <path d="m2 10 14-8 14 8-14 9Z" fill="#b899fa" />
+      <path d="m2 10 14-8 14 8-14 5.5Z" fill="#d4bfff" />
+      <path d="m10 10 6-3.8 6 3.8-6 3.5Z" fill="#fff" />
+    </>
+  ),
+  adapter: (
+    <>
+      <rect x="3" y="3" width="26" height="26" rx="7" fill="#258a91" />
+      <path d="M3 10a7 7 0 0 1 7-7h12a7 7 0 0 1 7 7v4H3Z" fill="#63d6d0" />
+      <path d="M11 9v6m10-6v6M8 15h16v2a8 8 0 0 1-7 8v4h-2v-4a8 8 0 0 1-7-8Z" fill="#e8fffc" stroke="#e8fffc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 19h8" stroke="#37a4a4" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  ),
+  database: (
+    <>
+      <path d="M4 8h24v17a12 5 0 0 1-24 0Z" fill="#2873d6" />
+      <path d="M4 8h24v7a12 5 0 0 1-24 0Zm0 8c3 4 21 4 24 0v6a12 5 0 0 1-24 0Z" fill="#64aaff" />
+      <ellipse cx="16" cy="7.5" rx="12" ry="5.5" fill="#a7d5ff" />
+      <ellipse cx="16" cy="7.3" rx="7" ry="2.5" fill="#d8eeff" />
+      <g fill="#e3f3ff"><circle cx="23" cy="15" r="1.5" /><circle cx="23" cy="23" r="1.5" /></g>
+    </>
+  ),
+  storage: (
+    <>
+      <path d="M3 10 16 3l13 7v16l-13 5-13-5Z" fill="#d38839" />
+      <path d="M3 10 16 15l13-5-13-7Z" fill="#ffe2a1" />
+      <path d="M3 10 16 15v16L3 26Z" fill="#f1b55b" />
+      <path d="m10 6.2 13 6.2v6.4l-4-1.6v-6.4L6.6 8Z" fill="#fff1cb" />
+      <path d="m6 21 6 2.3v2L6 23Z" fill="#fff6de" />
+    </>
+  ),
+  metrics: (
+    <>
+      <rect x="2" y="3" width="28" height="26" rx="7" fill="#e77769" />
+      <path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v16H5Z" fill="#fff0e8" />
+      <path d="M7 17h4l3-8 4.2 13 3.2-7H26" fill="none" stroke="#e35f5d" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9 26h14" stroke="#ffc6b4" strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
+  dashboard: (
+    <>
+      <rect x="2" y="3" width="28" height="25" rx="5" fill="#d89a39" />
+      <rect x="5" y="9" width="22" height="16" rx="2" fill="#fff6db" />
+      <rect x="2" y="3" width="28" height="7" rx="3.5" fill="#ffce72" />
+      <g fill="#fff"><circle cx="7" cy="6.5" r="1.2" /><circle cx="11" cy="6.5" r="1.2" /></g>
+      <rect x="8" y="17" width="4" height="6" rx="1" fill="#70b8ef" /><rect x="14" y="13" width="4" height="10" rx="1" fill="#9a81e5" /><rect x="20" y="11" width="4" height="12" rx="1" fill="#ee9660" />
+    </>
+  ),
+  probe: (
+    <>
+      <circle cx="16" cy="16" r="14" fill="#279b86" />
+      <circle cx="16" cy="16" r="11" fill="#b0edd5" />
+      <circle cx="16" cy="16" r="7.5" fill="none" stroke="#62b9a6" strokeWidth="1.5" />
+      <path d="M16 16 25 7a13 13 0 0 1 4 9Z" fill="#68c3ae" />
+      <path d="M16 16 25 7" stroke="#207d70" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="2" fill="#248573" /><circle cx="21.5" cy="11" r="2" fill="#fff" /><circle cx="11" cy="21" r="1.5" fill="#fff" />
+    </>
+  ),
+  network: (
+    <>
+      <path d="M16 9v8M6 25v-8h20v8" stroke="#8a95ba" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="10" y="2" width="12" height="10" rx="3" fill="#8e72e6" /><rect x="1" y="22" width="10" height="8" rx="2.5" fill="#5ba5ee" /><rect x="21" y="22" width="10" height="8" rx="2.5" fill="#55bc9b" />
+      <path d="M13 5h6M4 25h4m16 0h4" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
+  flow: (
+    <>
+      <path d="M5 7h11c6 0 6 8 0 8h-2c-8 0-8 10 0 10h9" stroke="#4786e2" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="m22 18 8 7-8 7Z" fill="#3879dc" />
+      <circle cx="5" cy="7" r="5" fill="#ffb964" /><circle cx="16" cy="15" r="4" fill="#a58bf1" /><circle cx="5" cy="7" r="2" fill="#fff" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type MachIconName = keyof typeof artwork;

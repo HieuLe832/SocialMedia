@@ -28,6 +28,25 @@ test("system map is accessible without signing in and supports mobile exploratio
   await expect(page.getByRole("heading", { name: "Bản đồ hoạt động" })).toBeVisible();
   await expect(page.getByText("Trực tuyến", { exact: true })).toBeVisible();
   expect(sockets.some(url => url.includes("/api/system/activity"))).toBe(true);
+  const graph = page.locator(".activity-graph");
+  await expect(graph).toHaveCSS("background-color", "rgb(247, 248, 250)");
+  const originalViewport = page.viewportSize()!;
+  for (const width of [320, 390, 650, 768, 960, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Wait for ResizeObserver to position the diagram after each resize.
+    await expect.poll(() => graph.evaluate((element) => {
+      const canvas = element.getBoundingClientRect();
+      const cards = Array.from(element.querySelectorAll(".activity-node"), node => node.getBoundingClientRect());
+      return cards.every((card, index) =>
+        card.left >= canvas.left && card.right <= canvas.right &&
+        card.top >= canvas.top && card.bottom <= canvas.bottom &&
+        cards.slice(index + 1).every(other =>
+          card.right <= other.left || other.right <= card.left ||
+          card.bottom <= other.top || other.bottom <= card.top));
+    }), { message: `System nodes fit at ${width}px` }).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.setViewportSize(originalViewport);
   // A separate browser context has no shared BroadcastChannel or cookies.
   const other = await browser.newContext();
   const app = await other.newPage();
@@ -56,6 +75,7 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: "Dừng diễn tập" }).click();
   await page.getByRole("button", { name: "Triển khai" }).click();
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("system-deployment.png"), fullPage: true });
   await page.getByRole("button", { name: "Clean Architecture" }).click();
   await page.getByRole("button", { name: /Infrastructure/ }).click();
   await expect(page.getByText("ServiceRegistration.cs")).toBeVisible();
@@ -66,6 +86,7 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: "Luồng request" }).click();
   await page.getByRole("button", { name: "Kiểm duyệt" }).click();
   await expect(page.getByText("ReportDecisionPolicy")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("system-requests.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.getByRole("heading", { name: "Kiến trúc hệ thống" })).toBeVisible();
@@ -80,6 +101,7 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: /Infrastructure/ }).press("Enter");
   await expect(page.getByText("EfPostWrites.CreateAsync")).toBeVisible();
   expect(await hasOverflow()).toBe(false);
+  await page.screenshot({ path: testInfo.outputPath("system-architecture-mobile.png"), fullPage: true });
   await page.getByRole("button", { name: "Xem lại" }).click();
   await expect(page.getByText("PostsController.Create")).toBeVisible();
   await expect(page.getByRole("button", { name: "Bước trước" })).toBeDisabled();

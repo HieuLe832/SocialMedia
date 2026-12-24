@@ -1,13 +1,14 @@
 import { useId, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ArrowRightLeft, Braces, CodeXml, Database,
-  FileCode2, Globe, RotateCcw, Route, ShieldCheck,
+  ArrowLeft, ArrowRight, ArrowRightLeft, CodeXml,
+  FileCode2, RotateCcw, Route,
 } from "lucide-react";
+import { MachIcon } from "../components/MachIcon";
 import "./system-architecture.css";
 
 const projects = {
   API: {
-    Icon: Globe,
+    icon: "api",
     name: "SocialMedia.Api",
     role: "Giao tiếp HTTP",
     title: "Tiếp nhận yêu cầu",
@@ -19,7 +20,7 @@ const projects = {
     step: "Sau khi xác thực và kiểm tra dữ liệu, controller chuyển ID tác giả và nội dung bài viết cho PostCommands.",
   },
   Infrastructure: {
-    Icon: Database,
+    icon: "adapter",
     name: "SocialMedia.Infrastructure",
     role: "Dữ liệu & dịch vụ",
     title: "Kết nối với hệ thống bên ngoài",
@@ -31,7 +32,7 @@ const projects = {
     step: "Application gọi IPostWrites. EfPostWrites nhận lời gọi và lưu bài vào PostgreSQL. Application đọc lại bài qua IPostQueries để API trả về 201 Created.",
   },
   Application: {
-    Icon: Braces,
+    icon: "layers",
     name: "SocialMedia.Application",
     role: "Điều phối nghiệp vụ",
     title: "Điều phối từng tác vụ",
@@ -43,7 +44,7 @@ const projects = {
     step: "PostCommands gọi ContentRules trong Domain để kiểm tra nội dung trước khi tạo ID, lấy thời gian và yêu cầu lưu bài.",
   },
   Domain: {
-    Icon: ShieldCheck,
+    icon: "shield",
     name: "SocialMedia.Domain",
     role: "Quy tắc nghiệp vụ",
     title: "Định nghĩa quy tắc cốt lõi",
@@ -54,7 +55,7 @@ const projects = {
     action: "Kiểm tra nội dung",
     step: "ContentRules từ chối bài trống, quá 3.000 ký tự hoặc chứa ký tự null. Nếu hợp lệ, Domain bỏ khoảng trắng hai đầu rồi trả nội dung về Application.",
   },
-};
+} as const;
 
 type Project = keyof typeof projects;
 const names = Object.keys(projects) as Project[];
@@ -97,7 +98,7 @@ function Connections({ posting, selected }: { posting: boolean; selected: Projec
     <svg viewBox="0 0 1000 500" preserveAspectRatio="none">
       {(posting ? calls : references).map(({ from, to, path, verticalTip, via }) => {
         const active = selected === to || (!posting && selected === from);
-        const color = active ? "#8bf4c6" : "#8db4a7";
+        const color = active ? "#3978d8" : "#9da5b4";
         const marker = id + from + to;
         const label = posting ? from + " gọi " + to : from + " tham chiếu " + to;
         return (
@@ -197,11 +198,11 @@ export function Architecture() {
             <div className="architecture-core"><span>Lõi nghiệp vụ</span></div>
             <Connections posting={posting} selected={selected} />
             {(posting ? steps : names).map((name, index) => {
-              const { Icon, role, action } = projects[name];
+              const { icon, role, action } = projects[name];
               return (
                 <button key={name} className={"architecture-node architecture-node-" + name.toLowerCase()}
                   aria-pressed={name === selected} onClick={() => posting ? setStep(index) : setProject(name)}>
-                  <span>{posting ? index + 1 : <Icon size={23} aria-hidden="true" />}</span>
+                  <span className="architecture-node-icon"><MachIcon name={icon} size={38} />{posting && <i aria-hidden="true">{index + 1}</i>}</span>
                   <strong>{name}</strong>
                   <small>{posting ? action : role}</small>
                 </button>
@@ -210,7 +211,7 @@ export function Architecture() {
           </div>
         </div>
         <aside className="architecture-detail" aria-live="polite">
-          <code>{projects[selected].name}</code>
+          <code className="architecture-project-name"><MachIcon name={projects[selected].icon} size={30} />{projects[selected].name}</code>
           {posting ? <PostStep index={step} onChange={setStep} /> : <ProjectDetails selected={project} />}
         </aside>
       </div>
