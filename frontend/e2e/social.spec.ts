@@ -61,6 +61,16 @@ test("system map is accessible without signing in and supports mobile exploratio
     fullPage: true,
   });
   await page.getByRole("button", { name: "Clean Architecture" }).click();
+  await page.getByRole("button", { name: "Khi đăng bài" }).click();
+  await page.getByRole("button", { name: /Infrastructure/ }).press("Enter");
+  await expect(page.getByText("EfPostWrites.CreateAsync")).toBeVisible();
+  expect(await hasOverflow()).toBe(false);
+  await page.getByRole("button", { name: "Xem lại" }).click();
+  await expect(page.getByText("PostsController.Create")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bước trước" })).toBeDisabled();
+  await page.getByRole("button", { name: "Mã nguồn" }).click();
+  await page.getByRole("button", { name: /Domain/ }).click();
+  await expect(page.getByText("Không tham chiếu project nào")).toBeVisible();
   expect(await hasOverflow()).toBe(false);
   await page.getByRole("button", { name: "Luồng request" }).click();
   await page.getByRole("button", { name: "Kiểm duyệt" }).click();

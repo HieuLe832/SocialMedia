@@ -96,6 +96,46 @@ it("opens the system map from login and explores its architecture and request fl
   expect(screen.getByText("POST /api/v1/auth/login")).toBeTruthy();
 });
 
+it("shows direct project references and isolates Domain from outer layers", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/system");
+  fireEvent.click(await screen.findByRole("button", { name: "Clean Architecture" }));
+  expect(screen.getByRole("button", { name: /Application/, pressed: true })).toBeTruthy();
+  expect(screen.getByText("Lõi nghiệp vụ")).toBeTruthy();
+  const references = screen.getAllByRole("img", { name: /tham chiếu/ });
+  expect(references.map(edge => edge.getAttribute("aria-label"))).toEqual([
+    "API tham chiếu Infrastructure",
+    "API tham chiếu Application",
+    "Infrastructure tham chiếu Application",
+    "Infrastructure tham chiếu Domain",
+    "Application tham chiếu Domain",
+  ]);
+  expect(screen.getByText("Posts/PostCommands.cs")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Domain/ }));
+  expect(screen.getByText("Không tham chiếu project nào")).toBeTruthy();
+  expect(screen.getByText("Application, Infrastructure")).toBeTruthy();
+});
+
+it("contrasts post creation calls with source dependencies and remembers the inspected project", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/system");
+  fireEvent.click(await screen.findByRole("button", { name: "Clean Architecture" }));
+  fireEvent.click(screen.getByRole("button", { name: /Infrastructure/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Khi đăng bài" }));
+  expect(screen.queryByRole("img", { name: /tham chiếu/ })).toBeNull();
+  expect(screen.getByRole("img", { name: "Application gọi Infrastructure qua IPostWrites" })).toBeTruthy();
+  expect(screen.getByText("PostsController.Create")).toBeTruthy();
+  for (const method of ["PostCommands.CreateAsync", "ContentRules.TryNormalize", "EfPostWrites.CreateAsync"]) {
+    fireEvent.click(screen.getByRole("button", { name: /Bước tiếp/ }));
+    expect(screen.getByText(method)).toBeTruthy();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Bước trước" }));
+  expect(screen.getByRole("button", { name: /Domain/, pressed: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mã nguồn" }));
+  expect(screen.getByRole("button", { name: /Infrastructure/, pressed: true })).toBeTruthy();
+  expect(screen.getByText("ServiceRegistration.cs")).toBeTruthy();
+});
+
 it("keeps the system map available even if the API cannot restore a session", async () => {
   vi.spyOn(api, "refresh").mockRejectedValue(new Error("API unavailable"));
   renderApp("/system");

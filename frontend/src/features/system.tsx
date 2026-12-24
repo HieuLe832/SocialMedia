@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Brand } from "../components/ui";
 import { ActivityMap, type RequestFlow } from "./system-activity";
+import { Architecture } from "./system-architecture";
 import "./system.css";
 
 const views = [
@@ -20,37 +21,6 @@ const views = [
   { id: "deployment", label: "Triển khai", Icon: Network },
   { id: "architecture", label: "Clean Architecture", Icon: Layers },
   { id: "requests", label: "Luồng request", Icon: Split },
-] as const;
-
-const layers = [
-  {
-    name: "API",
-    role: "HTTP · ASP.NET Core",
-    source: "Program.cs",
-    detail: "Controller, JWT Bearer, xác thực session, phân quyền, rate limiting, validation, ProblemDetails và ánh xạ DTO.",
-    example: "PostsController · ReportsController · AuthController",
-  },
-  {
-    name: "Infrastructure",
-    role: "Adapters · EF Core",
-    source: "ServiceRegistration.cs",
-    detail: "Đăng ký adapter qua dependency injection, triển khai port, truy vấn PostgreSQL, giao dịch, Identity, JWT và lưu avatar.",
-    example: "EfPostQueries · EfReportStore · AppDbContext",
-  },
-  {
-    name: "Application",
-    role: "Use cases · Ports",
-    source: "Posts/PostCommands.cs",
-    detail: "Điều phối nghiệp vụ qua interface, định nghĩa input/output và business error. Gọi Domain để kiểm tra quy tắc.",
-    example: "IPostQueries · PostCommands · ReportCommands",
-  },
-  {
-    name: "Domain",
-    role: "Business rules · Pure C#",
-    source: "Moderation/ReportDecisionPolicy.cs",
-    detail: "Quy tắc nghiệp vụ thuần C# có thể kiểm thử độc lập, không phụ thuộc HTTP hoặc cơ sở dữ liệu.",
-    example: "ContentRules · ReportDecisionPolicy · NotificationPolicy",
-  },
 ] as const;
 
 const flows: RequestFlow[] = [
@@ -201,52 +171,6 @@ function Deployment() {
         <p className="system-note">Health checks trên cổng nội bộ API :8081. Sơ đồ mô tả cấu hình triển khai, trạng thái runtime được theo dõi trong Grafana.</p>
       </section>
     </>
-  );
-}
-
-function Architecture() {
-  const [selected, setSelected] = useState<(typeof layers)[number]>(layers[0]);
-  return (
-    <section className="system-panel">
-      <div className="system-section-heading">
-        <div>
-          <h2>Quan hệ phụ thuộc giữa các project</h2>
-          <p>Chọn một layer để xem trách nhiệm và thành phần trong mã nguồn.</p>
-        </div>
-        <code>SocialMedia.slnx</code>
-      </div>
-      <div className="system-architecture">
-        <div className="system-dependencies">
-          {layers.map((layer) => (
-            <button
-              key={layer.name}
-              className={"system-layer layer-" + layer.name.toLowerCase()}
-              aria-pressed={selected.name === layer.name}
-              onClick={() => setSelected(layer)}
-            >
-              <span>SocialMedia.</span>
-              <strong>{layer.name}</strong>
-              <small>{layer.role}</small>
-            </button>
-          ))}
-          <span className="dep-arrow dep-top" aria-label="API phụ thuộc Infrastructure">→</span>
-          <span className="dep-arrow dep-left" aria-label="API phụ thuộc Application">↓</span>
-          <span className="dep-arrow dep-diagonal" aria-label="Infrastructure phụ thuộc Application">↙</span>
-          <span className="dep-arrow dep-right" aria-label="Infrastructure phụ thuộc Domain">↓</span>
-          <span className="dep-arrow dep-bottom" aria-label="Application phụ thuộc Domain">→</span>
-        </div>
-        <aside className="system-layer-detail" aria-live="polite">
-          <span className="system-subtitle">SocialMedia.{selected.name}</span>
-          <h3>{selected.role}</h3>
-          <p>{selected.detail}</p>
-          <small>Thành phần tiêu biểu</small>
-          <p>{selected.example}</p>
-          <small>File tham chiếu</small>
-          <code>{selected.source}</code>
-        </aside>
-      </div>
-      <div className="system-note">Mũi tên biểu diễn ProjectReference khi biên dịch. Khi chạy, API nhận các port của Application qua dependency injection; Infrastructure cung cấp adapter tương ứng.</div>
-    </section>
   );
 }
 

@@ -1,0 +1,332 @@
+.system-panel.architecture-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.architecture-panel .system-section-heading {
+  padding: 21px 25px;
+  margin: 0;
+  align-items: center;
+}
+.architecture-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #edf2ee;
+}
+.architecture-modes button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  color: #50655a;
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 7px;
+}
+.architecture-modes button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent-dark);
+  box-shadow: 0 1px 4px #223f3220;
+}
+.architecture-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(350px, 1fr);
+  border-block: 1px solid var(--border);
+}
+.architecture-map {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background-color: #102d27;
+  background-image:
+    radial-gradient(ellipse at 50% 50%, #245446aa, transparent 70%),
+    radial-gradient(#a2d4bf29 1px, transparent 1px);
+  background-size: auto, 20px 20px;
+  padding: 18px 5% 11px;
+}
+.architecture-legend, .architecture-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.architecture-legend {
+  color: #bcd4cc;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.architecture-diagram {
+  position: relative;
+  min-height: 366px;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+.architecture-core {
+  position: absolute;
+  inset: 32.5% 25% 0;
+  border: 1px dashed #7cc9ae70;
+  border-radius: 21px;
+  background: #79d6b308;
+  text-align: center;
+}
+.architecture-core span {
+  display: inline-block;
+  transform: translateY(-65%);
+  padding: 0 9px;
+  background: #1a4036;
+  color: #a8dfc9;
+  font: 600 10px/1.6 "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+}
+.architecture-diagram > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.architecture-node {
+  position: absolute;
+  width: 40%;
+  height: 22%;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  text-align: left;
+  gap: 4px 13px;
+  padding: 0;
+  border: 1px solid #628578;
+  border-radius: 14px;
+  background: #1b3d35;
+  color: #f7fffb;
+  box-shadow: 0 5px 14px #071d1726;
+}
+.architecture-node span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+  font-size: 19px;
+  font-weight: 700;
+}
+.architecture-node strong {
+  font-size: clamp(16px, 1.55vw, 20px);
+  letter-spacing: -0.3px;
+}
+.architecture-node small {
+  color: #c2d6cf;
+  font-size: 13px;
+}
+.architecture-node:hover, .architecture-node:focus-visible {
+  border-color: #b6ffe1;
+  outline-color: white;
+}
+.architecture-node[aria-pressed="true"] {
+  background: #cef6e3;
+  border-color: #baffdd;
+  color: #103d30;
+  box-shadow: 0 0 0 4px #65dfab30, 0 0 32px #57f6a628;
+}
+.architecture-node[aria-pressed="true"] span {
+  background: #19634e;
+  color: #e1fff1;
+}
+.architecture-node[aria-pressed="true"] small {
+  color: #2e604e;
+}
+.architecture-node-api {
+  --tint: #a0d9ff;
+  top: 4%;
+  left: 2%;
+}
+.architecture-node-infrastructure {
+  --tint: #e1c1ff;
+  top: 4%;
+  right: 2%;
+}
+.architecture-node-application {
+  --tint: #85f1c7;
+  top: 39%;
+  left: 30%;
+}
+.architecture-node-domain {
+  --tint: #ffda93;
+  top: 74%;
+  left: 30%;
+}
+.architecture-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 26px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.architecture-detail > code:first-child {
+  color: var(--accent-dark);
+  font-weight: bold;
+}
+.architecture-detail h3 {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+.architecture-detail p, .architecture-insight p {
+  color: #4e6057;
+}
+.architecture-references {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+  border-block: 1px solid var(--border);
+  padding: 17px 0;
+  margin: 6px 0;
+}
+.architecture-references > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+}
+.architecture-references dt {
+  color: #596b61;
+  flex-shrink: 0;
+}
+.architecture-references dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.architecture-file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #eff5f0;
+  color: var(--accent-dark);
+}
+.architecture-progress {
+  width: 100%;
+  margin: auto 0 10px;
+  padding-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.architecture-progress div, .architecture-controls {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+.architecture-progress span {
+  flex: 1;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.architecture-progress span[data-complete="true"] {
+  background: var(--accent);
+}
+.architecture-controls .btn {
+  flex: 1;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.architecture-insight {
+  display: flex;
+  gap: 14px;
+  background: #f5faf6;
+  padding: 19px 25px;
+  font-size: 14px;
+  color: var(--accent-dark);
+}
+.architecture-insight svg {
+  flex-shrink: 0;
+}
+.architecture-insight p {
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+.architecture-insight code {
+  font-weight: bold;
+}
+
+@media (max-width: 995px) {
+  .architecture-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .architecture-map {
+    padding-inline: 4%;
+  }
+}
+@media (max-width: 650px) {
+  .architecture-panel .system-section-heading,
+  .architecture-detail, .architecture-insight {
+    padding: 17px;
+  }
+  .architecture-panel h2 {
+    text-wrap: balance;
+  }
+  .architecture-modes {
+    width: 100%;
+  }
+  .architecture-modes button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 3px;
+  }
+  /* The viewBox contracts horizontally on phones. Keep the arrowheads legible. */
+  .architecture-diagram .tip-horizontal {
+    transform: scaleX(1.8);
+  }
+  .architecture-diagram .tip-vertical {
+    transform: scaleY(1.8);
+  }
+  .architecture-core span {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .architecture-node {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .architecture-node span {
+    width: auto;
+    height: 20px;
+    font-size: 15px;
+    background: none;
+  }
+  .architecture-node span svg {
+    width: 18px;
+    height: 18px;
+  }
+  .architecture-node[aria-pressed="true"] span {
+    color: var(--accent-dark);
+    background: none;
+  }
+  .architecture-node strong {
+    font-size: clamp(13px, 3.8vw, 17px);
+  }
+  .architecture-node small {
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  .architecture-legend, .architecture-legend code {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .architecture-references > div {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
