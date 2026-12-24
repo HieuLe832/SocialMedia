@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { api } from "../api/client";
+import { MachIcon } from "../components/MachIcon";
 import { Brand, ErrorState } from "../components/ui";
 
 export function AuthPage({ register = false }: { register?: boolean }) {
@@ -53,11 +54,13 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       <section className="auth-art">
         <Brand />
         <div className="auth-copy">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="orbit orbit-three" />
+          <div className="auth-illustration" aria-hidden="true">
+            <MachIcon name="people" size={120} />
+            <MachIcon name="chat" size={104} />
+            <MachIcon name="heart" size={72} />
+            <MachIcon name="sparkle" size={48} />
+          </div>
           <div className="auth-copy-inner">
-            <span className="auth-kicker">MẠNG XÃ HỘI CỦA BẠN</span>
             <h2>
               Gần nhau
               <br />

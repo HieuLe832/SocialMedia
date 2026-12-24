@@ -1,18 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import {
-  Bell,
-  Bookmark,
-  Home,
-  LogOut,
-  MessageCircle,
-  Search,
-  Settings,
-  ShieldCheck,
-  UserRound,
-  Plus,
-  ArrowUpRight,
-} from "lucide-react";
+import { LogOut, Search, ArrowUpRight } from "lucide-react";
+import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useAction } from "../api/queries";
@@ -36,34 +25,43 @@ export function Shell({ children }: { children: ReactNode }) {
     () => api.logout(),
     () => navigate("/login", { replace: true }),
   );
-  const nav = [
-    { to: "/", label: "Bảng tin", Icon: Home },
-    { to: "/search", label: "Khám phá", Icon: Search },
+  const nav: { to: string; label: string; icon: MachIconName; count?: number }[] = [
+    { to: "/", label: "Bảng tin", icon: "home" },
+    { to: "/search", label: "Khám phá", icon: "explore" },
     {
       to: "/notifications",
       label: "Thông báo",
-      Icon: Bell,
+      icon: "bell",
       count: notifications.data?.unreadCount,
     },
-    { to: "/messages", label: "Tin nhắn", Icon: MessageCircle },
-    { to: "/bookmarks", label: "Đã lưu", Icon: Bookmark },
-    { to: "/u/" + user.id, label: "Trang cá nhân", Icon: UserRound },
-    { to: "/settings", label: "Cài đặt", Icon: Settings },
+    { to: "/messages", label: "Tin nhắn", icon: "chat" },
+    { to: "/bookmarks", label: "Đã lưu", icon: "bookmark" },
+    { to: "/u/" + user.id, label: "Trang cá nhân", icon: "profile" },
+    { to: "/settings", label: "Cài đặt", icon: "settings" },
     ...(isModerator
-      ? [{ to: "/moderation", label: "Kiểm duyệt", Icon: ShieldCheck }]
+      ? [{ to: "/moderation", label: "Kiểm duyệt", icon: "shield" as const }]
       : []),
   ];
   return (
     <div
       className={
         "app-layout" +
-        (location.pathname.startsWith("/messages") ? " wide-content" : "")
+        (location.pathname.startsWith("/messages") ? " wide-content" : "") +
+        (location.pathname === "/" ? " feed-layout" : "")
       }
     >
       <aside className="sidebar">
         <Brand />
+        <Link
+          className="btn secondary new-post"
+          to="/#composer"
+          aria-label="Bài viết mới"
+        >
+          <MachIcon name="compose" size={30} />
+          <span>Bài viết mới</span>
+        </Link>
         <nav aria-label="Điều hướng chính">
-          {nav.map(({ to, label, Icon, count }) => (
+          {nav.map(({ to, label, icon, count }) => (
             <NavLink
               to={to}
               key={to}
@@ -73,20 +71,12 @@ export function Shell({ children }: { children: ReactNode }) {
                 "nav-link" + (isActive ? " active" : "")
               }
             >
-              <Icon size={22} strokeWidth={1.9} />
+              <MachIcon name={icon} size={32} />
               <span>{label}</span>
               {!!count && <b className="nav-count">{count}</b>}
             </NavLink>
           ))}
         </nav>
-        <Link
-          className="btn primary new-post"
-          to="/#composer"
-          aria-label="Bài viết mới"
-        >
-          <Plus size={22} />
-          <span>Bài viết mới</span>
-        </Link>
         <div className="sidebar-account">
           <UserLink user={user} size={40} />
           <button
@@ -103,9 +93,14 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
       <header className="mobile-header">
         <Brand />
-        <Link to={"/u/" + user.id}>
-          <Avatar user={user} size={36} />
-        </Link>
+        <div className="row">
+          <Link className="icon-btn" to="/#composer" aria-label="Bài viết mới">
+            <MachIcon name="compose" size={28} />
+          </Link>
+          <Link to={"/u/" + user.id} aria-label="Trang cá nhân">
+            <Avatar user={user} size={36} />
+          </Link>
+        </div>
       </header>
       <main className="main-content">{children}</main>
       {!location.pathname.startsWith("/messages") && (
@@ -135,7 +130,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </aside>
       )}
       <nav className="mobile-nav" aria-label="Điều hướng mobile">
-        {nav.slice(0, 5).map(({ to, label, Icon, count }) => (
+        {nav.slice(0, 5).map(({ to, label, icon, count }) => (
           <NavLink
             className={({ isActive }) => (isActive ? "active" : "")}
             end={to === "/"}
@@ -143,15 +138,15 @@ export function Shell({ children }: { children: ReactNode }) {
             to={to}
             aria-label={label}
           >
-            <Icon size={22} />
+            <MachIcon name={icon} size={27} />
             {!!count && <i className="mobile-dot" />}
             <small>{label}</small>
           </NavLink>
         ))}
-        <Link to="/settings" aria-label="Cài đặt">
-          <Settings size={22} />
+        <NavLink to="/settings" aria-label="Cài đặt">
+          <MachIcon name="settings" size={27} />
           <small>Cài đặt</small>
-        </Link>
+        </NavLink>
       </nav>
     </div>
   );
@@ -186,10 +181,7 @@ function Suggestions() {
   });
   return (
     <section className="panel suggestions">
-      <div className="row between">
-        <h2>Gợi ý kết nối</h2>
-        <ArrowUpRight size={17} className="muted" />
-      </div>
+      <h2><MachIcon name="people" size={26} /> Gợi ý kết nối</h2>
       <p className="section-hint">Gặp gỡ những người mới</p>
       {users.isPending ? (
         <p className="muted">Đang tải…</p>

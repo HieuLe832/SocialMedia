@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -190,6 +191,38 @@ it("explores the activity graph and runs a clearly labeled request replay", asyn
   expect(screen.getByText("Post composer")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Dừng diễn tập" }));
   expect(screen.getByRole("button", { name: "Chạy diễn tập" })).toBeTruthy();
+});
+
+it("uses the same illustrated navigation on desktop and mobile with accessible active and reaction states", async () => {
+  api.setSession(login);
+  vi.spyOn(api, "get").mockImplementation(async (path) => {
+    if (path.startsWith("/feed")) return { items: [post], nextCursor: null } as never;
+    if (path.startsWith("/notifications")) return { items: [], nextCursor: null, unreadCount: 3 } as never;
+    return { items: [], hasMore: false, nextCursor: null } as never;
+  });
+  renderApp();
+  await screen.findByText("Bài viết thử");
+  const desktop = within(screen.getByRole("navigation", { name: "Điều hướng chính" }));
+  const mobile = within(screen.getByRole("navigation", { name: "Điều hướng mobile" }));
+  for (const [label, name] of [["Bảng tin", "home"], ["Khám phá", "explore"], ["Thông báo", "bell"], ["Tin nhắn", "chat"], ["Đã lưu", "bookmark"], ["Cài đặt", "settings"]]) {
+    for (const nav of [desktop, mobile]) {
+      const icon = nav.getByRole("link", { name: label }).querySelector(`svg[data-mach-icon="${name}"]`);
+      expect(icon).toBeTruthy();
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    }
+  }
+  expect(desktop.getByRole("link", { name: "Bảng tin" }).getAttribute("aria-current")).toBe("page");
+  expect(desktop.getByRole("link", { name: "Thông báo" }).textContent).toContain("3");
+  const actions = within(screen.getByRole("article"));
+  for (const [label, name] of [["Thích", "heart"], ["Lưu bài", "bookmark"]]) {
+    const button = actions.getByRole("button", { name: label });
+    expect(button.querySelector(`svg[data-mach-icon="${name}"]`)).toBeTruthy();
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+  }
+  expect(actions.getByRole("link", { name: "Bình luận" }).querySelector('svg[data-mach-icon="chat"]')).toBeTruthy();
+  fireEvent.click(desktop.getByRole("link", { name: "Thông báo" }));
+  expect(await screen.findByRole("heading", { name: "Thông báo" })).toBeTruthy();
+  expect(mobile.getByRole("link", { name: "Thông báo" }).getAttribute("aria-current")).toBe("page");
 });
 
 it("renders feed, publishes a post and updates the like state through the API", async () => {

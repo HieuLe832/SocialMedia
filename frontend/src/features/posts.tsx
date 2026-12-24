@@ -2,15 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bookmark as BookmarkIcon,
-  Heart,
-  MessageCircle,
   MoreHorizontal,
   Pin,
-  Sparkles,
-  MessageSquarePlus,
   Users,
 } from "lucide-react";
+import { MachIcon } from "../components/MachIcon";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
 import type { Bookmark, Comment, Post, UserSummary } from "../api/types";
@@ -77,7 +73,7 @@ export function Feed() {
       <Composer />
       <div className="feed-heading">
         <h2>
-          <Sparkles size={17} /> Dành cho bạn
+          <MachIcon name="sparkle" size={24} /> Dành cho bạn
         </h2>
         <span>Gần đây nhất</span>
       </div>
@@ -118,7 +114,7 @@ export function PostList({
       )}
       {!query.isPending && !query.error && !posts.length && (
         <div className="panel">
-          <Empty title={empty} icon={<MessageSquarePlus size={26} />}>
+          <Empty title={empty} icon={<MachIcon name="compose" size={42} />}>
             {children}
           </Empty>
         </div>
@@ -253,11 +249,11 @@ export function PostCard({
           disabled={like.isPending}
           onClick={() => like.mutate(!liked)}
         >
-          <Heart size={21} fill={liked ? "currentColor" : "none"} />
+          <MachIcon name="heart" size={22} />
           <span>{liked ? "Đã thích" : "Thích"}</span>
         </button>
         <Link to={path}>
-          <MessageCircle size={21} />
+          <MachIcon name="chat" size={22} />
           <span>Bình luận</span>
         </Link>
         <button
@@ -267,7 +263,7 @@ export function PostCard({
           disabled={bookmark.isPending}
           onClick={() => bookmark.mutate(!saved)}
         >
-          <BookmarkIcon size={21} fill={saved ? "currentColor" : "none"} />
+          <MachIcon name="bookmark" size={22} />
           <span>{saved ? "Đã lưu" : "Lưu"}</span>
         </button>
       </div>
@@ -394,7 +390,7 @@ function Discussion({ postId }: { postId: string }) {
       {query.data?.pages[0].items.length === 0 && (
         <Empty
           title="Hãy là người đầu tiên bình luận."
-          icon={<MessageCircle size={24} />}
+          icon={<MachIcon name="chat" size={38} />}
         />
       )}
       <LoadMore query={query} />

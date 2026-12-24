@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
-  Inbox,
   LoaderCircle,
   Send,
   X,
 } from "lucide-react";
+import { MachIcon } from "./MachIcon";
 import { api } from "../api/client";
 import { useAction } from "../api/queries";
 import type { UserSummary } from "../api/types";
@@ -15,11 +15,7 @@ import type { UserSummary } from "../api/types";
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Mạch - Trang chủ">
-      <span className="brand-icon">
-        <i />
-        <i />
-        <i />
-      </span>
+      <span className="brand-icon"><MachIcon name="brand" size={38} /></span>
       <span>
         mạch<span className="brand-dot">.</span>
       </span>
@@ -121,7 +117,7 @@ export function ErrorState({
 export function Empty({
   title,
   children,
-  icon = <Inbox size={26} />,
+  icon = <MachIcon name="inbox" size={38} />,
 }: {
   title: string;
   children?: ReactNode;

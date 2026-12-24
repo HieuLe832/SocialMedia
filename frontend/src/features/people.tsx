@@ -12,8 +12,8 @@ import {
   Search,
   Shield,
   UserPlus,
-  Users,
 } from "lucide-react";
+import { MachIcon } from "../components/MachIcon";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
 import type {
@@ -333,7 +333,7 @@ export function SearchPage() {
               </div>
             ))}
           {suggestions.data?.pages[0].items.length === 0 && (
-            <Empty title="Chưa có gợi ý" icon={<Users size={26} />} />
+            <Empty title="Chưa có gợi ý" icon={<MachIcon name="people" size={40} />} />
           )}
           <LoadMore query={suggestions} />
         </section>

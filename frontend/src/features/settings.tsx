@@ -2,12 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell,
   Check,
   CheckCheck,
-  Heart,
-  MessageCircle,
-  UserPlus,
   Trash2,
   ImagePlus,
   Shield,
@@ -15,6 +11,7 @@ import {
   LogOut,
   Network,
 } from "lucide-react";
+import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
 import type {
@@ -44,11 +41,11 @@ const notificationText = {
   Comment: "đã bình luận về bài viết của bạn.",
   Reply: "đã trả lời bình luận của bạn.",
 };
-const notificationIcon = {
-  Follow: UserPlus,
-  PostLike: Heart,
-  Comment: MessageCircle,
-  Reply: MessageCircle,
+const notificationIcon: Record<Notification["type"], MachIconName> = {
+  Follow: "people",
+  PostLike: "heart",
+  Comment: "chat",
+  Reply: "chat",
 };
 
 export function Notifications() {
@@ -105,7 +102,7 @@ export function Notifications() {
         {query.data?.pages[0].items.length === 0 && (
           <Empty
             title={unread ? "Bạn đã đọc hết thông báo." : "Chưa có thông báo"}
-            icon={<Bell size={26} />}
+            icon={<MachIcon name="bell" size={40} />}
           />
         )}
         <LoadMore query={query} />
@@ -120,13 +117,13 @@ function NotificationRow({ item }: { item: Notification }) {
   const remove = useAction(() =>
     api.write("/notifications/" + item.id, "DELETE"),
   );
-  const Icon = notificationIcon[item.type] ?? Bell;
+  const icon = notificationIcon[item.type] ?? "bell";
   return (
     <div className={"notification-row" + (!item.readAt ? " unread" : "")}>
       <div className="notification-avatar">
         <Avatar user={item.actor} />
         <span>
-          <Icon size={12} />
+          <MachIcon name={icon} size={18} />
         </span>
       </div>
       <Link
@@ -464,7 +461,7 @@ function Blocks() {
       {query.data?.pages[0].items.length === 0 && (
         <Empty
           title="Bạn chưa chặn tài khoản nào."
-          icon={<Shield size={26} />}
+          icon={<MachIcon name="shield" size={40} />}
         />
       )}
       <LoadMore query={query} />

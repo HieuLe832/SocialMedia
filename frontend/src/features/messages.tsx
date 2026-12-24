@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MessageCircle, Plus, Search } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
+import { MachIcon } from "../components/MachIcon";
 import { api, url } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
 import type { Conversation, Message, MessagePage, Profile } from "../api/types";
@@ -80,7 +81,7 @@ export function Messages() {
           ) : (
             <Empty
               title="Chọn một cuộc trò chuyện"
-              icon={<MessageCircle size={28} />}
+              icon={<MachIcon name="chat" size={42} />}
             >
               Hoặc bắt đầu tin nhắn mới.
             </Empty>

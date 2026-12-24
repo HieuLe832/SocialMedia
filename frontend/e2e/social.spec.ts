@@ -20,6 +20,8 @@ test("system map is accessible without signing in and supports mobile exploratio
   const sockets: string[] = [];
   page.on("websocket", socket => sockets.push(socket.url()));
   await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("desktop-login.png") });
   await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
   await expect(page).toHaveURL(/\/system$/);
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
@@ -263,6 +265,11 @@ test("mobile registration and feed layout remain usable", async ({
     await expect(
       page.getByRole("navigation", { name: "Điều hướng mobile" }),
     ).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Điều hướng mobile" });
+    await expect(nav.getByRole("link", { name: "Bảng tin" }).locator('[data-mach-icon="home"]')).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Bảng tin" })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("link", { name: "Bài viết mới" }).click();
+    await expect(page.getByRole("textbox", { name: "Nội dung bài viết" })).toBeFocused();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
     );
