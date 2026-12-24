@@ -6,6 +6,7 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
   }
@@ -16,6 +17,7 @@ export class ApiClient {
   private refreshing: Promise<AuthResponse | null> | null = null;
   private listeners = new Set<() => void>();
   private generation = 0;
+  private readCooldowns = new Map<string, number>();
 
   constructor(
     private readonly fetcher: Fetcher = (url, init) => fetch(url, init),
@@ -37,6 +39,7 @@ export class ApiClient {
 
   clear() {
     this.generation++;
+    this.readCooldowns.clear();
     this.session = null;
     this.listeners.forEach((listener) => listener());
   }
@@ -52,6 +55,12 @@ export class ApiClient {
     init: RequestInit = {},
     token?: string,
   ): Promise<T> {
+    const read = !init.method || init.method === "GET";
+    const key = path.split("?")[0];
+    const remaining = Math.ceil(((this.readCooldowns.get(key) ?? 0) - Date.now()) / 1000);
+    if (read && remaining > 0)
+      throw new ApiError(429, `Vui lòng thử lại sau ${remaining} giây.`, remaining);
+    if (read) this.readCooldowns.delete(key);
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", "Bearer " + token);
     if (init.body && typeof init.body === "string")
@@ -72,6 +81,12 @@ export class ApiClient {
       const errors = Object.values(problem.errors ?? {})
         .flat()
         .filter((value) => typeof value === "string");
+      const rawRetry = response.headers.get("Retry-After");
+      const seconds = rawRetry !== null && /^\d+$/.test(rawRetry) ? Number(rawRetry) : undefined;
+      if (response.status === 429 && seconds !== undefined && seconds > 0) {
+        if (read) this.readCooldowns.set(key, Date.now() + seconds * 1000);
+        throw new ApiError(429, `Vui lòng thử lại sau ${seconds} giây.`, seconds);
+      }
       throw new ApiError(
         response.status,
         errors.join(" ") ||
@@ -92,6 +107,7 @@ export class ApiClient {
       body: JSON.stringify(input),
     });
     this.generation++;
+    this.readCooldowns.clear();
     this.setSession(result);
     return result;
   }

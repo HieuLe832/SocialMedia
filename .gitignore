@@ -13,3 +13,5 @@ backend/**/uploads/
 
 frontend/test-results/
 frontend/playwright-report/
+
+.demo/

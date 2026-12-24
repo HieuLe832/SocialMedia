@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SocialMedia.Api.Data;
@@ -10,7 +11,7 @@ using SocialMedia.Domain.Moderation;
 
 namespace SocialMedia.Infrastructure.Moderation;
 
-internal sealed class EfReportStore(AppDbContext db, Visibility visibility, TimeProvider time) : IReportStore
+internal sealed class EfReportStore(AppDbContext db, Visibility visibility, TimeProvider time, ILogger<EfReportStore> logger) : IReportStore
 {
     public async Task<ReportResult> CreateAsync(Guid reporterId, ReportTarget type, Guid targetId, string reason, CancellationToken cancellationToken)
     {
@@ -97,6 +98,7 @@ internal sealed class EfReportStore(AppDbContext db, Visibility visibility, Time
                 .ExecuteUpdateAsync(update => update.SetProperty(session => session.RevokedAt, now), cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation("ModerationCommitted {Decision} {TargetType}", decision, report.TargetType);
         report.Status = status;
         report.ResolvedById = moderatorId;
         report.ResolvedAt = now;

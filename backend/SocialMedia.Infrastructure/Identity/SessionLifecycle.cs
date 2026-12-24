@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SocialMedia.Api.Data;
@@ -7,7 +8,7 @@ using SocialMedia.Application.Auth;
 
 namespace SocialMedia.Infrastructure.Identity;
 
-internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> users, TokenService tokens, TimeProvider time) : ISessionLifecycle
+internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> users, TokenService tokens, TimeProvider time, ILogger<SessionLifecycle> logger) : ISessionLifecycle
 {
     public async Task<TokenPair> RefreshAsync(string token, CancellationToken cancellationToken)
     {
@@ -35,9 +36,10 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
     {
         var hash = token is null ? null : TokenService.HashRefreshToken(token);
         var now = time.GetUtcNow();
-        await db.Sessions.Where(item => item.RevokedAt == null &&
+        var changed = await db.Sessions.Where(item => item.RevokedAt == null &&
                 (item.RefreshTokenHash == hash || item.Id == sessionId))
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, now), cancellationToken);
+        if (changed > 0) logger.LogInformation("SessionRevoked {Operation} {Count}", "logout", changed);
     }
 
     public async Task<IReadOnlyList<SessionResult>> ListSessionsAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken)
@@ -57,6 +59,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, now), cancellationToken);
         if (changed == 0)
             throw new UseCaseException(ErrorKind.NotFound, "Active session not found.");
+        logger.LogInformation("SessionRevoked {Operation} {Count}", "revoke", changed);
     }
 
     public async Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
@@ -65,8 +68,9 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
         var user = await users.FindByIdAsync(userId.ToString()) ?? throw new UseCaseException(ErrorKind.NotFound, "Account not found.");
         IdentityErrors.EnsureSuccess(await users.ChangePasswordAsync(user, currentPassword, newPassword));
         var now = time.GetUtcNow();
-        await db.Sessions.Where(item => item.UserId == userId && item.RevokedAt == null)
+        var changed = await db.Sessions.Where(item => item.UserId == userId && item.RevokedAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, now), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (changed > 0) logger.LogInformation("SessionRevoked {Operation} {Count}", "password-change", changed);
     }
 }

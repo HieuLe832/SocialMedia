@@ -80,3 +80,38 @@ jobs:
         with:
           name: frontend-browser-test-results
           path: frontend/test-results/
+
+  demo:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: mach-ci-${{ github.run_id }}
+      MACH_RELEASE: ${{ github.sha }}
+      MACH_SMOKE_STATE: .demo/ci-smoke-state.json
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated credentials and Release images
+        run: |
+          deploy/scripts/prepare.sh
+          deploy/scripts/demo.sh pull db
+          deploy/scripts/demo.sh build
+          deploy/scripts/demo.sh up -d --no-build --pull never
+      - name: Verify HTTPS, health, persistence and DB interruption
+        run: python3 deploy/scripts/smoke.py
+      - name: Save and restore in a separate Compose project
+        run: |
+          deploy/scripts/backup.sh "$RUNNER_TEMP/mach-backup"
+          MACH_SECRET_DIR="$RUNNER_TEMP/mach-restore-secrets" MACH_PROXY_SUBNET=172.30.91.0/24 MACH_PROXY_IP=172.30.91.10 MACH_HTTPS_PORT=8444 \
+            deploy/scripts/restore.sh "$RUNNER_TEMP/mach-backup" "${COMPOSE_PROJECT_NAME}-restore"
+          export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME}-restore"
+          export MACH_SECRET_DIR="$RUNNER_TEMP/mach-restore-secrets" MACH_PROXY_SUBNET=172.30.91.0/24 MACH_PROXY_IP=172.30.91.10 MACH_HTTPS_PORT=8444
+          deploy/scripts/ca.sh "$RUNNER_TEMP/mach-restore-ca.crt"
+          python3 deploy/scripts/verify-restore.py "$MACH_SMOKE_STATE" https://localhost:8444 "$RUNNER_TEMP/mach-restore-ca.crt"
+      - name: Diagnostics
+        if: failure()
+        run: deploy/scripts/demo.sh logs --tail=100
+      - name: Remove isolated CI resources
+        if: always()
+        run: |
+          MACH_SECRET_DIR="$RUNNER_TEMP/mach-restore-secrets" MACH_PROXY_SUBNET=172.30.91.0/24 MACH_PROXY_IP=172.30.91.10 MACH_HTTPS_PORT=8444 \
+            COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME}-restore" deploy/scripts/demo.sh down -v --remove-orphans || true
+          deploy/scripts/demo.sh down -v --remove-orphans

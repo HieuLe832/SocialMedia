@@ -25,7 +25,10 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems) : IExce
             _ => 0
         };
         if (status == 0)
-            return false;
+        {
+            status = StatusCodes.Status500InternalServerError;
+            httpContext.Items["FailureType"] = exception.GetType().Name;
+        }
         httpContext.Response.StatusCode = status;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
@@ -33,7 +36,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems) : IExce
             ProblemDetails = new ProblemDetails
             {
                 Status = status,
-                Title = exception.Message
+                Title = status >= 500 ? "An unexpected server error occurred." : exception.Message
             }
         });
     }

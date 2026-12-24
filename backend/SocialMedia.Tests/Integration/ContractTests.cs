@@ -40,6 +40,9 @@ public sealed class ContractTests : ApiTest
             foreach (var method in methods.Split(' '))
             {
                 var operation = paths.GetProperty(Api + path).GetProperty(method);
+                Assert.True(operation.GetProperty("responses").GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+                foreach (var response in operation.GetProperty("responses").EnumerateObject())
+                    Assert.True(response.Value.GetProperty("headers").TryGetProperty("X-Trace-Id", out _));
                 if (anonymous.Contains(path))
                 {
                     Assert.False(operation.TryGetProperty("security", out var security) && security.GetArrayLength() > 0);

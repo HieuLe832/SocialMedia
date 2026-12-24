@@ -1,0 +1,47 @@
+{
+    skip_install_trust
+    auto_https disable_redirects
+    metrics
+    log {
+        exclude http.log.error
+    }
+}
+
+https://localhost:8443, https://web:8443 {
+    tls internal
+    encode gzip
+    header X-Content-Type-Options nosniff
+
+    @management path /health/* /metrics /openapi/* /swagger*
+    handle @management {
+        respond 404
+    }
+    @backend path /api /api/* /uploads /uploads/*
+    handle @backend {
+        reverse_proxy api:8080 {
+            health_uri /health/ready
+            health_port 8081
+            health_interval 5s
+            health_timeout 2s
+            health_fails 2
+            health_passes 2
+        }
+    }
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+    handle_errors {
+        @unavailable expression {err.status_code} == 502 || {err.status_code} == 503
+        handle @unavailable {
+            header Content-Type application/problem+json
+            header Cache-Control no-store
+            respond "{\"title\":\"Service temporarily unavailable.\",\"status\":503}" 503
+        }
+    }
+}
+
+:2020 {
+    metrics /metrics
+}

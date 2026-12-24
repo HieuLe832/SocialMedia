@@ -29,7 +29,9 @@ public static class ServiceRegistration
 {
     public static IServiceCollection AddSocialMediaInfrastructure(this IServiceCollection services, string connectionString, string avatarDirectory)
     {
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddSingleton<DatabaseMetricsInterceptor>();
+        services.AddDbContext<AppDbContext>((provider, options) => options.UseNpgsql(connectionString)
+            .AddInterceptors(provider.GetRequiredService<DatabaseMetricsInterceptor>()));
         services.AddScoped<Visibility>();
         services.AddScoped<NotificationWriter>();
         services.AddScoped<SocialPairLock>();

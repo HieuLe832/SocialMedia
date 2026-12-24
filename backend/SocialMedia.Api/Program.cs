@@ -1,3 +1,14 @@
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using Microsoft.EntityFrameworkCore;
+using SocialMedia.Api.Data;
+using Npgsql;
+using SocialMedia.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Net;
 using System.Text;
 using SocialMedia.Application.Auth;
 using SocialMedia.Application.Users;
@@ -10,10 +21,56 @@ using Microsoft.OpenApi;
 using SocialMedia.Infrastructure.Identity;
 using SocialMedia.Api.Infrastructure;
 
+if (args is ["probe"] or ["probe-live"])
+{
+    using var probe = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+    try
+    {
+        Environment.ExitCode = (await probe.GetAsync("http://127.0.0.1:8081/health/" + (args[0] == "probe" ? "ready" : "live"))).IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (HttpRequestException) { Environment.ExitCode = 1; }
+    catch (TaskCanceledException) { Environment.ExitCode = 1; }
+    return;
+}
+var migrateCommand = args is ["migrate"];
 var moderatorCommand = args.Length == 2 && args[0] == "grant-moderator";
-var builder = WebApplication.CreateBuilder(moderatorCommand ? [] : args);
+var builder = WebApplication.CreateBuilder(moderatorCommand || migrateCommand ? [] : args);
+if (builder.Environment.IsProduction())
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.UseUtcTimestamp = true;
+        options.IncludeScopes = true;
+        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    });
+    // Framework messages can contain raw paths, SQL and exception details.
+    builder.Logging.AddFilter("Microsoft", LogLevel.None);
+    builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.None);
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);
+    builder.Logging.AddFilter("Npgsql", LogLevel.None);
+}
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
+if (builder.Configuration["Operations:DatabasePasswordFile"] is { } passwordPath)
+{
+    var credentials = new NpgsqlConnectionStringBuilder(connectionString) { Password = ReadSecret(passwordPath) };
+    connectionString = credentials.ConnectionString;
+}
+if (migrateCommand)
+{
+    builder.Services.AddSocialMediaInfrastructure(connectionString, Path.GetTempPath());
+    await using var host = builder.Build();
+    await using var scope = host.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await db.Database.ExecuteSqlRawAsync("REVOKE INSERT, UPDATE, DELETE ON \"__EFMigrationsHistory\" FROM mach_api");
+    Console.WriteLine("Database migration completed.");
+    return;
+}
+if (builder.Configuration["Operations:JwtSigningKeyFile"] is { } keyPath)
+    builder.Configuration["Auth:SigningKey"] = ReadSecret(keyPath);
 var authSection = builder.Configuration.GetRequiredSection(AuthOptions.SectionName);
 var auth = authSection.Get<AuthOptions>() ?? throw new InvalidOperationException("Configure Auth options.");
 if (Encoding.UTF8.GetByteCount(auth.SigningKey) < 32)
@@ -66,8 +123,43 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<TrafficLimits>();
+if (builder.Configuration.GetValue<bool>("Monitoring:Enabled"))
+{
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService("mach-api"))
+        .WithMetrics(metrics => metrics
+            .AddMeter("Mach.Api", "Mach.Database", "System.Runtime")
+            .AddOtlpExporter((exporter, reader) =>
+            {
+                exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+                exporter.Endpoint = new Uri(builder.Configuration["Monitoring:Endpoint"]
+                    ?? "http://prometheus:9090/api/v1/otlp/v1/metrics");
+                exporter.TimeoutMilliseconds = 3000;
+                reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = 15000;
+                reader.PeriodicExportingMetricReaderOptions.ExportTimeoutMilliseconds = 4000;
+            }));
+}
+builder.Services.AddSingleton<DatabaseReadiness>();
+builder.Services.AddHealthChecks().AddCheck<DatabaseReadiness>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(2));
+var operationsPort = builder.Configuration.GetValue("Operations:Port", 8081);
+if (IPAddress.TryParse(builder.Configuration["Operations:TrustedProxy"], out var trustedProxy))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.KnownProxies.Add(trustedProxy);
+        options.ForwardLimit = 1;
+    });
+}
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+        context.ProblemDetails.Extensions["traceId"] = RequestSummaryMiddleware.TraceId(context.HttpContext);
+});
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddOpenApi(options =>
 {
@@ -98,6 +190,27 @@ builder.Services.AddOpenApi(options =>
                 [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
             }];
         }
+        operation.Responses ??= new OpenApiResponses();
+        if (!operation.Responses.ContainsKey("429"))
+            operation.Responses["429"] = new OpenApiResponse { Description = "Request rate limit exceeded." };
+        foreach (var response in operation.Responses.Values)
+        {
+            if (response is OpenApiResponse concrete)
+            {
+                concrete.Headers ??= new Dictionary<string, IOpenApiHeader>();
+                if (ReferenceEquals(response, operation.Responses["429"]))
+                    concrete.Headers["Retry-After"] = new OpenApiHeader
+                    {
+                        Description = "Seconds until a traffic-limited request may be retried; absent for account lockout.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.Integer }
+                    };
+                concrete.Headers["X-Trace-Id"] = new OpenApiHeader
+                {
+                    Description = "Server-generated request correlation ID.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+                };
+            }
+        }
         if (context.Description.RelativePath is "api/v1/auth/refresh" or "api/v1/auth/logout")
         {
             operation.Parameters ??= [];
@@ -122,6 +235,20 @@ if (moderatorCommand)
     Console.WriteLine("Moderator role granted.");
     return;
 }
+if (trustedProxy is not null)
+    app.UseForwardedHeaders();
+app.Use(async (context, next) =>
+{
+    var probe = context.Request.Path == "/health/live" || context.Request.Path == "/health/ready";
+    if (probe != (context.Connection.LocalPort == operationsPort))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next(context);
+});
+app.UseRouting();
+app.UseWhen(context => context.Connection.LocalPort != operationsPort, branch => branch.UseMiddleware<RequestSummaryMiddleware>());
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
@@ -135,12 +262,30 @@ app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(avatarDirectory),
     RequestPath = AvatarCommands.UrlPrefix.TrimEnd('/'),
-    OnPrepareResponse = context => context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Context.Response.Headers.CacheControl = "private, no-cache";
+    }
 });
 
+app.Use((context, next) => context.RequestServices.GetRequiredService<TrafficLimits>().LimitIp(context, next));
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use((context, next) => context.RequestServices.GetRequiredService<TrafficLimits>().LimitAction(context, next));
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).ExcludeFromDescription();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).ExcludeFromDescription();
 app.MapControllers();
 app.Run();
+
+static string ReadSecret(string path)
+{
+    if (!File.Exists(path))
+        throw new InvalidOperationException("Missing required secret file.");
+    var value = File.ReadAllText(path).Trim();
+    if (string.IsNullOrEmpty(value))
+        throw new InvalidOperationException("Required secret is empty.");
+    return value;
+}
 
 public partial class Program;

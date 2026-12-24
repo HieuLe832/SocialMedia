@@ -24,7 +24,9 @@ public abstract class ApiTest : IAsyncLifetime
     private WebApplicationFactory<Program>? factory;
     private readonly List<HttpClient> clients = [];
     protected IServiceProvider Services => factory!.Services;
+    protected Microsoft.AspNetCore.TestHost.TestServer Server => factory!.Server;
     protected virtual DbCommandInterceptor? CommandInterceptor => null;
+    protected virtual void ConfigureHost(IWebHostBuilder builder) { }
 
     public async Task InitializeAsync()
     {
@@ -50,6 +52,7 @@ public abstract class ApiTest : IAsyncLifetime
                 builder.UseSetting("ConnectionStrings:DefaultConnection", testConnection.ConnectionString);
                 builder.UseSetting("Auth:SigningKey", "integration-test-only-signing-key-0123456789abcdef");
                 builder.UseSetting("Logging:LogLevel:Default", "Warning");
+                ConfigureHost(builder);
                 if (CommandInterceptor is { } interceptor)
                     builder.ConfigureServices(services => services.AddDbContext<AppDbContext>(options => options.AddInterceptors(interceptor)));
             });

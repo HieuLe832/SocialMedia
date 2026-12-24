@@ -69,11 +69,11 @@ internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> log
             }
             catch (IOException exception)
             {
-                logger.LogWarning(exception, "Could not delete old avatar {AvatarUrl}", url);
+                logger.LogWarning("AvatarCleanupFailed {ErrorType}", exception.GetType().Name);
             }
             catch (UnauthorizedAccessException exception)
             {
-                logger.LogWarning(exception, "Could not delete old avatar {AvatarUrl}", url);
+                logger.LogWarning("AvatarCleanupFailed {ErrorType}", exception.GetType().Name);
             }
         }
     }

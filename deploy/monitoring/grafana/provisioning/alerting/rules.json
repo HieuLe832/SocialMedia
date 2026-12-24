@@ -1,0 +1,398 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "mach-operations",
+      "folder": "M\u1ea1ch",
+      "interval": "10s",
+      "rules": [
+        {
+          "uid": "mach-ready",
+          "title": "Database readiness failed",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "mach-prometheus",
+              "model": {
+                "expr": "probe_success{check=\"ready\"} == bool 0",
+                "instant": true,
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "mach-prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "30s",
+          "annotations": {
+            "summary": "Check database and migration; compare liveness.",
+            "__dashboardUid__": "mach-operations",
+            "__panelId__": "1"
+          },
+          "labels": {
+            "service": "mach-api",
+            "severity": "critical"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "mach-liveness",
+          "title": "API heartbeat missing",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "mach-prometheus",
+              "model": {
+                "expr": "(probe_success{check=\"live\"} == bool 0) or absent(probe_success{check=\"live\"})",
+                "instant": true,
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "mach-prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "30s",
+          "annotations": {
+            "summary": "Check the API container and blackbox targets.",
+            "__dashboardUid__": "mach-operations",
+            "__panelId__": "1"
+          },
+          "labels": {
+            "service": "mach-api",
+            "severity": "critical"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "mach-errors",
+          "title": "API 5xx above 2%",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "mach-prometheus",
+              "model": {
+                "expr": "(sum(increase(mach_http_requests_total{status=~\"5..\"}[5m])) / sum(increase(mach_http_requests_total[5m])) > bool 0.02) and (sum(increase(mach_http_requests_total[5m])) >= 100)",
+                "instant": true,
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "mach-prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "summary": "Inspect the affected route and request trace IDs.",
+            "__dashboardUid__": "mach-operations",
+            "__panelId__": "1"
+          },
+          "labels": {
+            "service": "mach-api",
+            "severity": "warning"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "mach-latency",
+          "title": "API p95 exceeds one second",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "mach-prometheus",
+              "model": {
+                "expr": "(histogram_quantile(0.95, sum by (le) (rate(mach_http_request_duration_seconds_bucket[5m]))) > bool 1) and (sum(increase(mach_http_requests_total[5m])) >= 100)",
+                "instant": true,
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "mach-prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "summary": "Compare API and database latency by route.",
+            "__dashboardUid__": "mach-operations",
+            "__panelId__": "1"
+          },
+          "labels": {
+            "service": "mach-api",
+            "severity": "warning"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "mach-metrics",
+          "title": "API metrics missing",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "mach-prometheus",
+              "model": {
+                "expr": "absent_over_time(dotnet_process_memory_working_set_bytes[1m])",
+                "instant": true,
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "mach-prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "30s",
+          "annotations": {
+            "summary": "Check OTLP exporter and Prometheus; compare API liveness.",
+            "__dashboardUid__": "mach-operations",
+            "__panelId__": "10"
+          },
+          "labels": {
+            "service": "mach-api",
+            "severity": "warning"
+          },
+          "isPaused": false
+        }
+      ]
+    }
+  ]
+}

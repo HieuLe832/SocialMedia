@@ -8,6 +8,9 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: "http://127.0.0.1:5177",
     trace: "retain-on-failure",
+    connectOptions: process.env.SOCIALMEDIA_PLAYWRIGHT_WS
+      ? { wsEndpoint: process.env.SOCIALMEDIA_PLAYWRIGHT_WS }
+      : undefined,
     launchOptions: process.env.SOCIALMEDIA_CHROME
       ? { executablePath: process.env.SOCIALMEDIA_CHROME }
       : {},

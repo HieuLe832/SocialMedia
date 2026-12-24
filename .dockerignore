@@ -1,0 +1,13 @@
+.git
+.env*
+.demo*
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+**/test-results
+**/playwright-report
+**/uploads
+**/.env*
+**/*.log

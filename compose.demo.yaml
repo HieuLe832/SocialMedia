@@ -1,0 +1,186 @@
+name: mach-demo
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+x-api: &api
+  image: mach-api:${MACH_RELEASE:-local}
+  environment: &api-env
+    ASPNETCORE_ENVIRONMENT: Production
+    ASPNETCORE_URLS: http://+:8080;http://+:8081
+    AllowedHosts: localhost;web;api;127.0.0.1
+    Monitoring__Enabled: ${MACH_MONITORING:-false}
+    Operations__Port: 8081
+    Operations__TrustedProxy: ${MACH_PROXY_IP:-172.30.90.10}
+    Operations__DatabasePasswordFile: /run/secrets/api_db_password
+    Operations__JwtSigningKeyFile: /run/secrets/jwt_signing_key
+    ConnectionStrings__DefaultConnection: Host=db;Database=mach;Username=mach_api;Timeout=2;Command Timeout=10
+  logging: *logging
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: mach
+      POSTGRES_USER: mach_migrate
+      POSTGRES_PASSWORD_FILE: /run/secrets/migration_db_password
+    secrets: [migration_db_password, api_db_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/10-role.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mach_migrate -d mach"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 2
+    logging: *logging
+
+  migrate:
+    <<: *api
+    command: ["migrate"]
+    environment:
+      <<: *api-env
+      Operations__DatabasePasswordFile: /run/secrets/migration_db_password
+      ConnectionStrings__DefaultConnection: Host=db;Database=mach;Username=mach_migrate;Timeout=5
+    secrets: [migration_db_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+    mem_limit: 512m
+    cpus: 1
+    restart: "no"
+
+  api:
+    <<: *api
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    secrets: [api_db_password, jwt_signing_key]
+    volumes:
+      - avatars:/app/uploads/avatars
+    networks: [data, proxy]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "dotnet", "SocialMedia.Api.dll", "probe"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+    stop_grace_period: 20s
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 2
+
+  web:
+    image: mach-web:${MACH_RELEASE:-local}
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    ports:
+      - "127.0.0.1:${MACH_HTTPS_PORT:-8443}:8443"
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ca_public:/ca-public
+    networks:
+      proxy:
+        ipv4_address: ${MACH_PROXY_IP:-172.30.90.10}
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v3.8.0@sha256:d936808bdea528155c0154a922cd42fd75716b8bb7ba302641350f9f3eaeba09
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=24h
+      - --storage.tsdb.retention.size=512MB
+      - --web.enable-otlp-receiver
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [data, proxy]
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    logging: *logging
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0@sha256:a50c4c0eda297baa1678cd4dc4712a67fdea713b832d43ce7fcc5f9bea05094d
+    profiles: [monitoring]
+    command: ["--config.file=/config/blackbox.yml"]
+    volumes:
+      - ./deploy/monitoring/blackbox.yml:/config/blackbox.yml:ro
+      - ca_public:/ca-public:ro
+    networks: [data, proxy]
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_SERVER_HTTP_PORT: 3000
+      GF_SERVER_DOMAIN: localhost
+      GF_SERVER_ROOT_URL: http://localhost:${MACH_GRAFANA_PORT:-3001}
+    secrets: [grafana_password]
+    ports:
+      - "127.0.0.1:${MACH_GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks: [data, proxy]
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  data:
+    internal: true
+  proxy:
+    ipam:
+      config:
+        - subnet: ${MACH_PROXY_SUBNET:-172.30.90.0/24}
+volumes:
+  postgres_data:
+  avatars:
+  caddy_data:
+  caddy_config:
+  ca_public:
+  prometheus_data:
+  grafana_data:
+
+secrets:
+  migration_db_password:
+    file: ${MACH_SECRET_DIR:-./.demo/secrets}/migration_db_password
+  api_db_password:
+    file: ${MACH_SECRET_DIR:-./.demo/secrets}/api_db_password
+  jwt_signing_key:
+    file: ${MACH_SECRET_DIR:-./.demo/secrets}/jwt_signing_key
+  grafana_password:
+    file: ${MACH_SECRET_DIR:-./.demo/secrets}/grafana_password

@@ -86,3 +86,31 @@ it("ignores a late profile response from a previous account", () => {
   client.updateAccount({ ...account, displayName: "Updated previous account" });
   expect(client.session?.user).toEqual(other);
 });
+
+it("honors Retry-After for reads without replaying writes or clearing a session", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith("/login")) return json(auth("old"));
+      return new Response(JSON.stringify({ code: "rate_limited" }), {
+        status: 429,
+        headers: { "Retry-After": "30" },
+      });
+    });
+    const client = new ApiClient(fetch);
+    await client.login({ login: "me", password: "Password1" });
+    await expect(client.get("/users/suggestions")).rejects.toMatchObject({
+      status: 429, retryAfterSeconds: 30,
+    });
+    await expect(client.get("/users/suggestions")).rejects.toMatchObject({ status: 429 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(30_000);
+    await expect(client.get("/users/suggestions")).rejects.toMatchObject({ status: 429 });
+    expect(fetch).toHaveBeenCalledTimes(3);
+    await expect(client.refresh()).rejects.toMatchObject({ status: 429 });
+    expect(client.session?.accessToken).toBe("old");
+    expect(fetch).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
