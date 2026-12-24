@@ -9,25 +9,13 @@
 }
 .architecture-modes {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: #edeef1;
 }
 .architecture-modes button {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 10px 14px;
-  color: #555b65;
   font-size: 13px;
-  font-weight: 650;
-  border-radius: 7px;
-}
-.architecture-modes button[aria-pressed="true"] {
-  background: white;
-  color: var(--accent-dark);
-  box-shadow: 0 1px 4px #20242d16;
 }
 .architecture-workspace {
   display: grid;
@@ -94,11 +82,11 @@
   text-align: left;
   gap: 4px 12px;
   padding: 3px;
-  border: 1px solid #d0d5de;
+  border: 1px solid var(--control-border);
   border-radius: 12px;
-  background: white;
+  background: var(--control-face);
   color: var(--ink);
-  box-shadow: 0 3px 8px #20242d0b;
+  box-shadow: var(--control-shadow), 0 3px 8px #20242d0b;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .architecture-node-icon {
