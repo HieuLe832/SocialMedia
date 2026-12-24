@@ -34,6 +34,7 @@ public sealed class ContractTests : ApiTest
         var expectedRoutes = expected.SelectMany(path => path.Value.Split(' ').Select(method => (Api + path.Key, method))).ToHashSet();
         Assert.Equal(50, actualRoutes.Count);
         Assert.Equal(expectedRoutes.Order(), actualRoutes.Order());
+        Assert.Equal(4, actualRoutes.Count(route => anonymous.Contains(route.Item1[Api.Length..])));
         foreach (var (path, methods) in expected)
         {
             foreach (var method in methods.Split(' '))
@@ -48,6 +49,21 @@ public sealed class ContractTests : ApiTest
                 await Expect(client, method.ToUpperInvariant(), path.Replace("{id}", Guid.NewGuid().ToString()), 401);
             }
         }
+
+        foreach (var path in new[] { "/auth/refresh", "/auth/logout" })
+        {
+            var parameters = paths.GetProperty(Api + path).GetProperty("post").GetProperty("parameters");
+            var csrf = Assert.Single(parameters.EnumerateArray().Where(parameter =>
+                parameter.GetProperty("name").GetString() == "X-CSRF-Protection"));
+            Assert.Equal("header", csrf.GetProperty("in").GetString());
+            Assert.True(csrf.GetProperty("required").GetBoolean());
+            Assert.Equal("string", csrf.GetProperty("schema").GetProperty("type").GetString());
+        }
+
+        var openResponses = paths.GetProperty(Api + "/conversations").GetProperty("post").GetProperty("responses");
+        foreach (var status in new[] { "200", "201" })
+            Assert.Equal("#/components/schemas/ConversationResponse", openResponses.GetProperty(status)
+                .GetProperty("content").GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
     }
 
     [Fact]
@@ -55,7 +71,16 @@ public sealed class ContractTests : ApiTest
     {
         await InDb(async db =>
         {
-            Assert.NotEmpty(await db.Database.GetAppliedMigrationsAsync());
+            string[] originalMigrations =
+            [
+                "20261223140729_InitialIdentity",
+                "20261223144338_PostsFeedAndLikes",
+                "20261223145827_EngagementAndSocialGraph",
+                "20261223151402_SafetyAndMessaging"
+            ];
+            var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            Assert.Equal(originalMigrations, applied.Take(originalMigrations.Length));
+            Assert.Equal(db.Database.GetMigrations(), applied);
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
             Assert.False(db.Database.HasPendingModelChanges());
         });

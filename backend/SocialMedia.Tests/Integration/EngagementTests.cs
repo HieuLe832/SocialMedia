@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SocialMedia.Api.Features.Comments;
 using SocialMedia.Api.Features.Posts;
@@ -135,5 +136,76 @@ public sealed class EngagementTests : ApiTest
         await Expect(alice, "DELETE", $"/notifications/{id}", 404);
         Assert.Equal(2, await InDb(db => db.Notifications.CountAsync()));
         await Expect(alice, "GET", "/notifications?cursor=invalid", 400);
+    }
+
+    [Fact]
+    public async Task Notification_service_errors_and_binding_errors_keep_their_raw_problem_details_shape()
+    {
+        var (a, alice, _) = await Register("alice");
+        var (_, bob, _) = await Register("bob");
+        await Expect(bob, "PUT", $"/users/{a.Id}/follow", 204);
+        var notification = Assert.Single((await Json<NotificationPageResponse>(alice, "GET", "/notifications", 200)).Items);
+
+        using var missing = await Send(bob, "PATCH", $"/notifications/{notification.Id}/read", 404);
+        Assert.Equal("application/problem+json", missing.Content.Headers.ContentType?.MediaType);
+        using var missingJson = JsonDocument.Parse(await missing.Content.ReadAsStringAsync());
+        Assert.Equal(404, missingJson.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("Notification not found.", missingJson.RootElement.GetProperty("title").GetString());
+        Assert.False(missingJson.RootElement.TryGetProperty("errors", out _));
+
+        using var invalid = await Send(alice, "GET", "/notifications?limit=0", 400);
+        Assert.Equal("application/problem+json", invalid.Content.Headers.ContentType?.MediaType);
+        using var invalidJson = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
+        Assert.Equal(400, invalidJson.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("One or more validation errors occurred.", invalidJson.RootElement.GetProperty("title").GetString());
+        var error = Assert.Single(invalidJson.RootElement.GetProperty("errors").GetProperty("limit").EnumerateArray());
+        Assert.False(string.IsNullOrWhiteSpace(error.GetString()));
+    }
+
+    [Fact]
+    public async Task Notification_read_operations_only_mark_visible_notifications_after_blocking()
+    {
+        var (a, alice, _) = await Register("alice");
+        var (b, bob, _) = await Register("bob");
+        var (c, carol, _) = await Register("carol");
+        await Expect(bob, "PUT", $"/users/{a.Id}/follow", 204);
+        await Expect(carol, "PUT", $"/users/{a.Id}/follow", 204);
+        var inbox = await Json<NotificationPageResponse>(alice, "GET", "/notifications", 200);
+        Assert.Equal(2, inbox.UnreadCount);
+        var hidden = Assert.Single(inbox.Items, item => item.Actor.Id == b.Id);
+        var visible = Assert.Single(inbox.Items, item => item.Actor.Id == c.Id);
+        Assert.All(inbox.Items, item => Assert.Null(item.ReadAt));
+
+        await Expect(alice, "PUT", $"/users/{b.Id}/block", 204);
+        var filtered = await Json<NotificationPageResponse>(alice, "GET", "/notifications", 200);
+        Assert.Equal(1, filtered.UnreadCount);
+        Assert.Equal(visible.Id, Assert.Single(filtered.Items).Id);
+        await Expect(alice, "POST", "/notifications/read-all", 204);
+        await Expect(alice, "PATCH", $"/notifications/{hidden.Id}/read", 404);
+
+        var readTimes = await InDb(db => db.Notifications.Where(item => item.RecipientId == a.Id)
+            .ToDictionaryAsync(item => item.Id, item => item.ReadAt));
+        Assert.Equal(2, readTimes.Count);
+        Assert.Null(readTimes[hidden.Id]);
+        Assert.NotNull(readTimes[visible.Id]);
+        var unread = await Json<NotificationPageResponse>(alice, "GET", "/notifications?unreadOnly=true", 200);
+        Assert.Equal(0, unread.UnreadCount);
+        Assert.Empty(unread.Items);
+    }
+
+    [Fact]
+    public async Task Notification_recipient_can_delete_a_hidden_notification_by_id()
+    {
+        var (a, alice, _) = await Register("alice");
+        var (b, bob, _) = await Register("bob");
+        await Expect(bob, "PUT", $"/users/{a.Id}/follow", 204);
+        var hidden = Assert.Single((await Json<NotificationPageResponse>(alice, "GET", "/notifications", 200)).Items);
+
+        await Expect(alice, "PUT", $"/users/{b.Id}/block", 204);
+        Assert.Empty((await Json<NotificationPageResponse>(alice, "GET", "/notifications", 200)).Items);
+        await Expect(bob, "DELETE", $"/notifications/{hidden.Id}", 404);
+        Assert.True(await InDb(db => db.Notifications.AnyAsync(item => item.Id == hidden.Id)));
+        await Expect(alice, "DELETE", $"/notifications/{hidden.Id}", 204);
+        Assert.False(await InDb(db => db.Notifications.AnyAsync(item => item.Id == hidden.Id)));
     }
 }

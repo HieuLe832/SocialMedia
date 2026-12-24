@@ -131,4 +131,31 @@ public sealed class SafetyTests : ApiTest
         Assert.Null(pending.ResolvedById);
         Assert.Equal("Dismissed", (await Json<ReportResponse>(moderator, "PATCH", $"/moderation/reports/{report.Id}", 200, new ResolveReportRequest("dismiss", "gone"))).Status);
     }
+
+    [Fact]
+    public async Task Moderator_cannot_deactivate_own_account_through_another_users_report()
+    {
+        var (_, alice, _) = await Register("alice");
+        var moderator = await Moderator();
+        var account = await Json<AccountResponse>(moderator, "GET", "/users/me", 200);
+        var sessions = await Json<SessionResponse[]>(moderator, "GET", "/auth/sessions", 200);
+        var current = Assert.Single(sessions, session => session.IsCurrent);
+        var report = await Json<ReportResponse>(alice, "POST", "/reports", 201,
+            new CreateReportRequest("User", account.Id, "reason"));
+
+        await Expect(moderator, "PATCH", $"/moderation/reports/{report.Id}", 400,
+            new ResolveReportRequest("deactivate", "notes"));
+
+        var pending = Assert.Single((await Json<PageResponse<ReportResponse>>(moderator, "GET", "/moderation/reports?status=pending", 200)).Items);
+        Assert.Equal(report.Id, pending.Id);
+        Assert.Equal("Pending", pending.Status);
+        Assert.Null(pending.ResolvedById);
+        Assert.Null(pending.ResolvedAt);
+        Assert.Null(pending.Decision);
+        Assert.Null(pending.ResolutionNotes);
+        Assert.True(await InDb(db => db.Users.Where(user => user.Id == account.Id).Select(user => user.IsActive).SingleAsync()));
+        Assert.Null(await InDb(db => db.Sessions.Where(session => session.Id == current.Id)
+            .Select(session => session.RevokedAt).SingleAsync()));
+        await Expect(moderator, "GET", "/users/me", 200);
+    }
 }
