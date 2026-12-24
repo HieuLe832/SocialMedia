@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { MachIcon, type MachIconName } from "../components/MachIcon";
-import { Brand } from "../components/ui";
 import { ActivityMap, layerIcons, type RequestFlow } from "./system-activity";
 import { Architecture } from "./system-architecture";
 import "./system.css";
@@ -210,16 +209,15 @@ export function SystemPage() {
   return (
     <div className="system-page">
       <header className="system-header">
-        <Brand />
         <Link to="/" className="btn secondary">
-          <ArrowLeft size={17} /> Về Mạch
+          <ArrowLeft size={17} /> Về trang chủ
         </Link>
       </header>
       <main className="system-main">
         <div className="system-intro">
           <div>
             <h1>Kiến trúc hệ thống</h1>
-            <p>Khám phá cách Mạch xử lý dữ liệu, request và vận hành.</p>
+            <p>Theo dõi luồng xử lý dữ liệu và hoạt động của hệ thống.</p>
           </div>
           <div className="system-summary">
             <div><MachIcon name="api" size={30} /><span><strong>50</strong> REST operations</span></div>
@@ -239,7 +237,6 @@ export function SystemPage() {
         {view === "architecture" && <Architecture />}
         {view === "requests" && <Requests />}
       </main>
-      <footer className="system-footer">Mạch · Tài liệu kiến trúc tương tác</footer>
     </div>
   );
 }

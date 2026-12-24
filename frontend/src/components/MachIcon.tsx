@@ -1,13 +1,6 @@
 import type { ReactNode } from "react";
 
 const artwork = {
-  brand: (
-    <>
-      <rect x="2" y="2" width="28" height="28" rx="9" fill="#25252a" />
-      <path d="M7.5 18.5 12 10l4.1 12L20 10l4.5 7.5" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24.5" cy="17.5" r="2.2" fill="#ffbc51" />
-    </>
-  ),
   home: (
     <>
       <path d="M5 13 16 4l11 9v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z" fill="#70afff" />

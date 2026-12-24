@@ -12,17 +12,6 @@ import { api } from "../api/client";
 import { useAction } from "../api/queries";
 import type { UserSummary } from "../api/types";
 
-export function Brand() {
-  return (
-    <Link className="brand" to="/" aria-label="Mạch - Trang chủ">
-      <span className="brand-icon"><MachIcon name="brand" size={38} /></span>
-      <span>
-        mạch<span className="brand-dot">.</span>
-      </span>
-    </Link>
-  );
-}
-
 export function Avatar({
   user,
   size = 44,

@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowUpRight, Play, Square,
 } from "lucide-react";
+import { AnimatedFace } from "../components/AnimatedFace";
 import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { requestActivity } from "../api/activity";
 import { groupRequests, useLiveActivity, type LiveActivityEvent } from "../api/live-activity";
@@ -178,6 +179,14 @@ function SystemGraph({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 780, height: 520 });
+  const [hovered, setHovered] = useState<NodeId | null>(null);
+  const [settledPulse, setSettledPulse] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!path.length) return;
+    const timer = window.setTimeout(() => setSettledPulse(pulseKey), 2400);
+    return () => window.clearTimeout(timer);
+  }, [pulseKey, path.length]);
 
   useLayoutEffect(() => {
     const element = ref.current!;
@@ -199,15 +208,29 @@ function SystemGraph({
     return { x, y };
   }
 
-  const pulseEdges = path.slice(1).map((to, index) => ({ from: path[index], to, key: pulseKey + index, delay: index * 170, tone }));
+  const recentPath = settledPulse === pulseKey ? [] : path;
+  const pulseEdges = recentPath.slice(1).map((to, index) => ({ from: recentPath[index], to, key: pulseKey + index, delay: index * 170, tone }));
   liveEvents.forEach((event, index) => {
     if (event.from && event.from !== event.layer) pulseEdges.push({
       from: event.from, to: event.layer, key: event.requestId + ":" + event.sequence,
       delay: index * 100, tone: "normal",
     });
   });
-  const activeNodes = new Set([...path, ...liveEvents.flatMap(event => event.from ? [event.from, event.layer] : [event.layer])]);
+  const activeNodes = new Set([...recentPath, ...liveEvents.flatMap(event => event.from ? [event.from, event.layer] : [event.layer])]);
   const apiError = liveEvents.some(event => event.phase === "completed" && (event.status ?? 0) >= 400);
+  const latestTarget = [...liveEvents].reverse()
+    .map(event => event.layer === "api" ? event.from : event.layer)
+    .find(id => id && id !== "api");
+  const target = latestTarget ?? [...recentPath].reverse().find(id => id !== "api") ?? hovered;
+  const apiPoint = point("api");
+  const targetPoint = target ? point(target) : apiPoint;
+  const dx = (targetPoint.x - apiPoint.x) * size.width;
+  const dy = (targetPoint.y - apiPoint.y) * size.height;
+  const distance = Math.hypot(dx, dy) || 1;
+  const gaze = { x: dx / distance, y: dy / distance };
+  const hasActivity = liveEvents.length > 0 || recentPath.length > 0;
+  const hasError = apiError || (tone === "error" && recentPath.length > 0);
+  const expression = hasError ? "error" : hasActivity ? "focused" : "idle";
   return (
     <div className={"activity-graph" + (narrow ? " compact" : "")} ref={ref} aria-label="Bản đồ các thành phần hệ thống">
       {connections.map(([a, b]) => {
@@ -236,9 +259,11 @@ function SystemGraph({
             key={id} aria-label={label} aria-pressed={selected === id}
             className={"activity-node " + id + (activeNodes.has(id) ? " active" : "") + (id === "api" && apiError ? " live-error" : "")}
             onClick={() => onSelect(id)}
+            onPointerEnter={() => setHovered(id)}
+            onPointerLeave={() => setHovered(null)}
             style={{ left: x + "%", top: y + "%" }}
           >
-            <MachIcon name={icon} size={id === "api" ? 44 : 32} />
+            {id === "api" ? <AnimatedFace expression={expression} gaze={gaze} size={82} /> : <MachIcon name={icon} size={32} />}
             <span><strong>{label}</strong><small>{sub}</small></span>
           </button>
         );
@@ -249,7 +274,7 @@ function SystemGraph({
 }
 
 function LiveLog({ requests }: { requests: LiveActivityEvent[][] }) {
-  if (!requests.length) return <p className="activity-empty">Chưa có request từ server. Mở Mạch ở tab khác hoặc thiết bị khác để xem hoạt động.</p>;
+  if (!requests.length) return <p className="activity-empty">Chưa có request từ server. Mở ứng dụng ở tab khác hoặc thiết bị khác để xem hoạt động.</p>;
   return <ol className="activity-events live-events">
     {requests.map(trace => {
       const first = trace[0];
@@ -323,7 +348,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
       <div className="activity-header">
         <div>
           <h2>Bản đồ hoạt động</h2>
-          <p>Khám phá các kết nối và chuyển động của request qua Mạch.</p>
+          <p>Khám phá các kết nối và chuyển động của request qua hệ thống.</p>
         </div>
         <div className="activity-mode" role="group" aria-label="Chế độ hoạt động">
           <button aria-pressed={mode === "live"} onClick={() => changeMode("live")}><span className="activity-dot" /> Live</button>
@@ -338,12 +363,12 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
               connected: "Trực tuyến", connecting: "Đang kết nối", reconnecting: "Đang kết nối lại", unavailable: "Mất kết nối", restricted: "Cần quyền Moderator",
             }[live.status]}</span> <span className="activity-toolbar-divider" /> <strong>{liveRequests.length}</strong> request</div>
             {live.status === "unavailable" || live.status === "restricted" ? <button className="btn secondary small" onClick={live.retry}>Kết nối lại</button> :
-              <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở Mạch ở tab mới <ArrowUpRight size={14} /></Link>}
+              <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở trang chủ ở tab mới <ArrowUpRight size={14} /></Link>}
           </>
         ) : mode === "observe" ? (
           <>
             <div><strong>{events.length}</strong> request gần nhất <span className="activity-toolbar-divider" /> <strong>{events.filter((e) => e.status >= 200 && e.status < 400).length}</strong> thành công</div>
-            <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở Mạch ở tab mới <ArrowUpRight size={14} /></Link>
+            <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở trang chủ ở tab mới <ArrowUpRight size={14} /></Link>
           </>
         ) : (
           <>
@@ -385,7 +410,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
                     <div><span className={"activity-status " + (event.status >= 200 && event.status < 400 ? "status-ok" : "status-error")}>{event.status || "Mất kết nối"}</span><small>{event.durationMs} ms · {new Date(event.timestamp).toLocaleTimeString("vi-VN")}</small></div>
                   </li>
                 ))}
-              </ol> : <p className="activity-empty">Chưa có request trong phiên quan sát. Mở Mạch ở tab mới và tương tác để xem HTTP đi qua hệ thống.</p>
+              </ol> : <p className="activity-empty">Chưa có request trong phiên quan sát. Mở trang chủ ở tab mới và tương tác để xem HTTP đi qua hệ thống.</p>
             ) : (
               <>
                 <code className="activity-endpoint">{flow.endpoint}</code>
@@ -407,7 +432,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
       <p className="activity-footnote">{mode === "live"
         ? "Sự kiện thật từ backend qua SignalR. Graph sáng ở các lớp được ghi nhận; thời gian và trạng thái lấy từ request thực tế. Nhật ký lưu trong phiên trang, không chứa nội dung hoặc dữ liệu cá nhân."
         : mode === "observe"
-        ? "Quan sát các request gần đây từ những tab Mạch cùng trình duyệt. Đường truyền chỉ biểu diễn HTTP; không thu nội dung, token hoặc dữ liệu cá nhân."
+        ? "Quan sát các request gần đây từ những tab ứng dụng cùng trình duyệt. Đường truyền chỉ biểu diễn HTTP; không thu nội dung, token hoặc dữ liệu cá nhân."
         : "Diễn tập dựa trên mã nguồn. Các xung và kết quả minh họa luồng thành công, không thực thi request thật."}</p>
     </section>
   );

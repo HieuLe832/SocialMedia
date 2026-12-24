@@ -10,16 +10,8 @@
 .system-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--border);
-}
-.system-header .brand {
-  font-size: 29px;
-}
-.system-header .brand-icon {
-  width: 33px;
-  height: 33px;
+  justify-content: flex-start;
+  padding: 15px 0 0;
 }
 .system-main {
   display: grid;
@@ -365,12 +357,6 @@
 .system-response span {
   font-size: 13px;
   font-weight: 600;
-}
-.system-footer {
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
-  padding: 0 0 30px;
 }
 .system-entry {
   display: block;

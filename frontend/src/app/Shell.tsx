@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useAction } from "../api/queries";
 import type { NotificationPage, Suggestion, NumberPage } from "../api/types";
-import { Avatar, Brand, ErrorState, UserLink } from "../components/ui";
+import { Avatar, ErrorState, UserLink } from "../components/ui";
 import { useAuth } from "./auth";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -51,7 +51,6 @@ export function Shell({ children }: { children: ReactNode }) {
       }
     >
       <aside className="sidebar">
-        <Brand />
         <Link
           className="btn secondary new-post"
           to="/#composer"
@@ -92,15 +91,13 @@ export function Shell({ children }: { children: ReactNode }) {
         <ErrorState error={logout.error} />
       </aside>
       <header className="mobile-header">
-        <Brand />
-        <div className="row">
-          <Link className="icon-btn" to="/#composer" aria-label="Bài viết mới">
-            <MachIcon name="compose" size={28} />
-          </Link>
-          <Link to={"/u/" + user.id} aria-label="Trang cá nhân">
-            <Avatar user={user} size={36} />
-          </Link>
-        </div>
+        <Link className="mobile-create" to="/#composer" aria-label="Bài viết mới">
+          <MachIcon name="compose" size={28} />
+          <span>Bài viết mới</span>
+        </Link>
+        <Link to={"/u/" + user.id} aria-label="Trang cá nhân">
+          <Avatar user={user} size={36} />
+        </Link>
       </header>
       <main className="main-content">{children}</main>
       {!location.pathname.startsWith("/messages") && (
@@ -115,18 +112,13 @@ export function Shell({ children }: { children: ReactNode }) {
             <Search size={20} />
             <input
               aria-label="Tìm kiếm"
-              placeholder="Tìm kiếm trên Mạch"
+              placeholder="Tìm kiếm"
               value={search}
               maxLength={80}
               onChange={(event) => setSearch(event.target.value)}
             />
           </form>
           <Suggestions />
-          <div className="right-footer">
-            Mạch · Mạng xã hội của bạn
-            <br />
-            <span>© {new Date().getFullYear()} Mạch</span>
-          </div>
         </aside>
       )}
       <nav className="mobile-nav" aria-label="Điều hướng mobile">

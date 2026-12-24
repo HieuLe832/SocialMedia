@@ -21,6 +21,8 @@ test("system map is accessible without signing in and supports mobile exploratio
   page.on("websocket", socket => sockets.push(socket.url()));
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
+  await expect(page.locator(".auth-illustration [data-activity-face]")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/mạch/i);
   await page.screenshot({ path: testInfo.outputPath("desktop-login.png") });
   await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
   await expect(page).toHaveURL(/\/system$/);
@@ -30,13 +32,27 @@ test("system map is accessible without signing in and supports mobile exploratio
   expect(sockets.some(url => url.includes("/api/system/activity"))).toBe(true);
   const graph = page.locator(".activity-graph");
   await expect(graph).toHaveCSS("background-color", "rgb(247, 248, 250)");
+  const face = page.getByRole("button", { name: "ASP.NET API" }).locator("[data-activity-face]");
+  await expect(face).toBeVisible();
+  await expect(face.locator(".face-eyes")).toHaveCSS("animation-name", "face-blink");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(face.locator(".face-eyes")).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("body")).not.toContainText(/mạch/i);
   const originalViewport = page.viewportSize()!;
   for (const width of [320, 390, 650, 768, 960, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     // Wait for ResizeObserver to position the diagram after each resize.
     await expect.poll(() => graph.evaluate((element) => {
       const canvas = element.getBoundingClientRect();
-      const cards = Array.from(element.querySelectorAll(".activity-node"), node => node.getBoundingClientRect());
+      const cards = Array.from(element.querySelectorAll(".activity-node"), node => {
+        const card = node.getBoundingClientRect();
+        const label = node.matches(".api") ? node.querySelector("span")?.getBoundingClientRect() : undefined;
+        return label ? {
+          left: Math.min(card.left, label.left), right: Math.max(card.right, label.right),
+          top: Math.min(card.top, label.top), bottom: Math.max(card.bottom, label.bottom),
+        } : card;
+      });
       return cards.every((card, index) =>
         card.left >= canvas.left && card.right <= canvas.right &&
         card.top >= canvas.top && card.bottom <= canvas.bottom &&
@@ -47,6 +63,9 @@ test("system map is accessible without signing in and supports mobile exploratio
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.setViewportSize(originalViewport);
+  await page.getByRole("button", { name: "PostgreSQL 17" }).hover();
+  await expect.poll(async () => Number(await face.getAttribute("data-look-x"))).toBeGreaterThan(0);
+  await page.getByRole("heading", { name: "Bản đồ hoạt động" }).hover();
   // A separate browser context has no shared BroadcastChannel or cookies.
   const other = await browser.newContext();
   const app = await other.newPage();
@@ -283,6 +302,10 @@ test("mobile registration and feed layout remain usable", async ({
   });
   const page = await mobile.newPage();
   try {
+    await page.goto("/login");
+    await expect(page.locator(".auth-illustration [data-activity-face]")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/mạch/i);
+    await page.screenshot({ path: testInfo.outputPath("mobile-login.png") });
     await register(page, "e2e_mobile", "Mobile");
     await expect(
       page.getByRole("navigation", { name: "Điều hướng mobile" }),

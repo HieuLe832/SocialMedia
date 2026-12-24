@@ -84,6 +84,20 @@ it("redirects guests to login and supports navigation to registration", async ()
   ).toBeTruthy();
 });
 
+it("shows the login and system pages without an app identity", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  const { container } = renderApp("/login");
+  await screen.findByRole("heading", { name: "Đăng nhập" });
+  expect(container.textContent).not.toMatch(/mạch/i);
+  expect(container.querySelector('[data-mach-icon="brand"]')).toBeNull();
+  expect(container.querySelector(".auth-illustration [data-activity-face]")).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Kiến trúc hệ thống" }));
+  await screen.findByRole("heading", { name: "Kiến trúc hệ thống" });
+  expect(container.textContent).not.toMatch(/mạch/i);
+  expect(container.querySelector('[data-mach-icon="brand"]')).toBeNull();
+  expect(screen.getByRole("link", { name: "Về trang chủ" }).getAttribute("href")).toBe("/");
+});
+
 it("opens the system map from login and explores its architecture and request flows", async () => {
   vi.spyOn(api, "refresh").mockResolvedValue(null);
   renderApp("/login");
@@ -116,9 +130,16 @@ it("uses a consistent illustrated system icon for each component across the syst
   for (const [label, icon] of [["Hoạt động", "metrics"], ["Triển khai", "network"], ["Clean Architecture", "layers"], ["Luồng request", "flow"]]) {
     hasIcon(nav.getByRole("button", { name: label }), icon);
   }
-  for (const [label, icon] of [["React", "browser"], ["HTTP proxy", "server"], ["ASP.NET API", "api"], ["Application", "layers"], ["Domain", "shield"], ["Infrastructure", "adapter"], ["PostgreSQL 17", "database"], ["Avatar volume", "storage"], ["Prometheus", "metrics"], ["Grafana", "dashboard"], ["Blackbox", "probe"]]) {
+  for (const [label, icon] of [["React", "browser"], ["HTTP proxy", "server"], ["Application", "layers"], ["Domain", "shield"], ["Infrastructure", "adapter"], ["PostgreSQL 17", "database"], ["Avatar volume", "storage"], ["Prometheus", "metrics"], ["Grafana", "dashboard"], ["Blackbox", "probe"]]) {
     hasIcon(screen.getByRole("button", { name: label }), icon);
   }
+  const face = screen.getByRole("button", { name: "ASP.NET API" }).querySelector("[data-activity-face]")!;
+  expect(face.getAttribute("aria-hidden")).toBe("true");
+  expect(face.getAttribute("data-expression")).toBe("idle");
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "PostgreSQL 17" }));
+  expect(Number(face.getAttribute("data-look-x"))).toBeGreaterThan(0);
+  fireEvent.pointerLeave(screen.getByRole("button", { name: "PostgreSQL 17" }));
+  expect(Number(face.getAttribute("data-look-x"))).toBe(0);
   fireEvent.click(screen.getByRole("button", { name: "PostgreSQL 17" }));
   expect(screen.getByRole("button", { name: "PostgreSQL 17", pressed: true })).toBeTruthy();
   hasIcon(screen.getByRole("heading", { name: "PostgreSQL 17" }), "database");
@@ -201,7 +222,13 @@ it("renders server activity in Live mode and keeps request events out of Replay"
   receive?.(event);
   expect(await screen.findByText("PostCommands.CreateAsync")).toBeTruthy();
   expect(screen.getByText("POST /api/v1/posts")).toBeTruthy();
+  const face = screen.getByRole("button", { name: "ASP.NET API" }).querySelector("[data-activity-face]")!;
+  expect(face.getAttribute("data-expression")).toBe("focused");
+  expect(Number(face.getAttribute("data-look-x"))).toBeGreaterThan(0);
+  receive?.({ ...event, sequence: 2, phase: "completed", layer: "api", from: null, status: 500 });
+  await waitFor(() => expect(face.getAttribute("data-expression")).toBe("error"));
   fireEvent.click(screen.getByRole("button", { name: "Diễn tập" }));
+  expect(face.getAttribute("data-expression")).toBe("idle");
   expect(screen.queryByText("PostCommands.CreateAsync")).toBeNull();
   unmount();
   expect(stop).toHaveBeenCalled();
@@ -229,8 +256,10 @@ it("uses the same illustrated navigation on desktop and mobile with accessible a
     if (path.startsWith("/notifications")) return { items: [], nextCursor: null, unreadCount: 3 } as never;
     return { items: [], hasMore: false, nextCursor: null } as never;
   });
-  renderApp();
+  const { container } = renderApp();
   await screen.findByText("Bài viết thử");
+  expect(container.textContent).not.toMatch(/mạch/i);
+  expect(container.querySelector('[data-mach-icon="brand"]')).toBeNull();
   const desktop = within(screen.getByRole("navigation", { name: "Điều hướng chính" }));
   const mobile = within(screen.getByRole("navigation", { name: "Điều hướng mobile" }));
   for (const [label, name] of [["Bảng tin", "home"], ["Khám phá", "explore"], ["Thông báo", "bell"], ["Tin nhắn", "chat"], ["Đã lưu", "bookmark"], ["Cài đặt", "settings"]]) {

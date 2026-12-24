@@ -2,8 +2,52 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { api } from "../api/client";
+import { AnimatedFace } from "../components/AnimatedFace";
 import { MachIcon } from "../components/MachIcon";
-import { Brand, ErrorState } from "../components/ui";
+import { ErrorState } from "../components/ui";
+
+const illustrationLinks = [
+  { path: "M55 43 Q125 46 180 100", color: "#3978e9" },
+  { path: "M180 100 Q239 39 304 43", color: "#8d75f4" },
+  { path: "M55 157 Q125 151 180 100", color: "#ee6373" },
+  { path: "M180 100 Q239 157 304 157", color: "#e4a137" },
+];
+
+function ConnectionIllustration() {
+  const [gaze, setGaze] = useState({ x: 0, y: 0 });
+  return (
+    <div
+      className="auth-illustration"
+      aria-hidden="true"
+      onPointerMove={event => {
+        if (event.pointerType !== "mouse") return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const x = event.clientX - bounds.left - bounds.width / 2;
+        const y = event.clientY - bounds.top - bounds.height / 2;
+        const distance = Math.max(Math.hypot(x, y), 30);
+        setGaze({ x: x / distance, y: y / distance });
+      }}
+      onPointerLeave={() => setGaze({ x: 0, y: 0 })}
+    >
+      <svg className="auth-connections" viewBox="0 0 360 200" fill="none">
+        {illustrationLinks.map(({ path, color }, index) => (
+          <g key={path}>
+            <path d={path} stroke="#babec5" strokeWidth="1.2" strokeDasharray="2.5 4.5" strokeLinecap="round" />
+            <circle className="auth-packet" r="3.4" fill={color} opacity="0">
+              <animateMotion path={path} dur="3s" begin={`${index * 0.65 - 1.95}s`} repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="3s" begin={`${index * 0.65 - 1.95}s`} repeatCount="indefinite" />
+            </circle>
+          </g>
+        ))}
+      </svg>
+      <span className="auth-illustration-node top-left"><MachIcon name="people" size={57} /></span>
+      <span className="auth-illustration-node top-right"><MachIcon name="chat" size={57} /></span>
+      <span className="auth-illustration-node bottom-left"><MachIcon name="heart" size={54} /></span>
+      <span className="auth-illustration-node bottom-right"><MachIcon name="sparkle" size={54} /></span>
+      <span className="auth-face"><AnimatedFace size={92} gaze={gaze} /></span>
+    </div>
+  );
+}
 
 export function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate();
@@ -52,14 +96,8 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   return (
     <main className="auth-layout">
       <section className="auth-art">
-        <Brand />
         <div className="auth-copy">
-          <div className="auth-illustration" aria-hidden="true">
-            <MachIcon name="people" size={120} />
-            <MachIcon name="chat" size={104} />
-            <MachIcon name="heart" size={72} />
-            <MachIcon name="sparkle" size={48} />
-          </div>
+          <ConnectionIllustration />
           <div className="auth-copy-inner">
             <h2>
               Gần nhau
@@ -72,19 +110,13 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             </p>
           </div>
         </div>
-        <div className="auth-caption">
-          Mạch <span>·</span> Chia sẻ, kết nối, lắng nghe.
-        </div>
       </section>
       <section className="auth-form-side">
-        <div className="auth-mobile-brand">
-          <Brand />
-        </div>
         <div className="auth-form">
           <h1>{register ? "Tạo tài khoản" : "Đăng nhập"}</h1>
           <p>
             {register
-              ? "Bắt đầu kết nối trên Mạch."
+              ? "Bắt đầu kết nối với mọi người."
               : "Chào bạn, rất vui được gặp lại."}
           </p>
           <form onSubmit={submit}>

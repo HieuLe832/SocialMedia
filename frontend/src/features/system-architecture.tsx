@@ -176,7 +176,7 @@ export function Architecture() {
     <section className="system-panel architecture-panel">
       <header className="system-section-heading">
         <div>
-          <h2>{posting ? "Mạch lưu bài viết ra sao?" : "Các lớp và hướng phụ thuộc"}</h2>
+          <h2>{posting ? "Bài viết được lưu như thế nào?" : "Các lớp và hướng phụ thuộc"}</h2>
           <p>
             {posting
               ? "Chọn từng bước để xem cách Application gọi Infrastructure qua IPostWrites."
