@@ -10,12 +10,14 @@ internal sealed class IdentityAccountStore(UserManager<AppUser> users) : IUserAc
 {
     public async Task<AccountSnapshot> GetActiveAsync(Guid id)
     {
+        using var layerActivity = LayerActivity.Start("IdentityAccountStore.GetActiveAsync");
         var user = await FindActiveAsync(id);
         return new(user.ToAccount(), user.ConcurrencyStamp);
     }
 
     public async Task<AccountResult> UpdateProfileAsync(Guid id, string? version, string? displayName, string? bio)
     {
+        using var layerActivity = LayerActivity.Start("IdentityAccountStore.UpdateProfileAsync");
         var user = await FindVersionAsync(id, version);
         if (displayName is not null)
             user.DisplayName = displayName;
@@ -27,6 +29,7 @@ internal sealed class IdentityAccountStore(UserManager<AppUser> users) : IUserAc
 
     public async Task<AccountResult> SetAvatarAsync(Guid id, string? version, string url)
     {
+        using var layerActivity = LayerActivity.Start("IdentityAccountStore.SetAvatarAsync");
         var user = await FindVersionAsync(id, version);
         user.AvatarUrl = url;
         IdentityErrors.EnsureSuccess(await users.UpdateAsync(user));

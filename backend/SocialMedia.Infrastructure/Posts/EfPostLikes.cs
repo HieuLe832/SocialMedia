@@ -14,6 +14,7 @@ internal sealed class EfPostLikes(AppDbContext db, Visibility visibility, TimePr
 {
     public async Task LikeAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostLikes.LikeAsync");
         var authorId = await visibility.Posts(viewerId).Where(post => post.Id == postId)
             .Select(post => (Guid?)post.AuthorId).SingleOrDefaultAsync(cancellationToken)
             ?? throw new UseCaseException(ErrorKind.NotFound, "Post not found.");
@@ -43,6 +44,7 @@ internal sealed class EfPostLikes(AppDbContext db, Visibility visibility, TimePr
 
     public async Task UnlikeAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostLikes.UnlikeAsync");
         await visibility.EnsurePostAsync(viewerId, postId, cancellationToken);
         await db.PostLikes.Where(like => like.PostId == postId && like.UserId == viewerId)
             .ExecuteDeleteAsync(cancellationToken);
@@ -50,6 +52,7 @@ internal sealed class EfPostLikes(AppDbContext db, Visibility visibility, TimePr
 
     public async Task<PageResult<UserSummary>> LikesAsync(Guid viewerId, Guid postId, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostLikes.LikesAsync");
         await visibility.EnsurePostAsync(viewerId, postId, cancellationToken);
         var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
         var likes = await db.PostLikes.AsNoTracking()

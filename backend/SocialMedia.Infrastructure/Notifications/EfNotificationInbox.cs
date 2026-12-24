@@ -11,6 +11,7 @@ internal sealed class EfNotificationInbox(AppDbContext db, NotificationVisibilit
 {
     public async Task<NotificationPageResult> ListAsync(Guid viewerId, bool unreadOnly, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfNotificationInbox.ListAsync");
         var visible = visibility.Visible(viewerId);
         var unreadCount = await visible.CountAsync(notification => notification.ReadAt == null, cancellationToken);
         if (unreadOnly)
@@ -30,12 +31,14 @@ internal sealed class EfNotificationInbox(AppDbContext db, NotificationVisibilit
 
     public async Task MarkAllReadAsync(Guid viewerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfNotificationInbox.MarkAllReadAsync");
         await visibility.Visible(viewerId).Where(notification => notification.ReadAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(notification => notification.ReadAt, now), cancellationToken);
     }
 
     public async Task<bool> TryDeleteAsync(Guid viewerId, Guid id, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfNotificationInbox.TryDeleteAsync");
         var deleted = await db.Notifications.Where(notification => notification.RecipientId == viewerId && notification.Id == id)
             .ExecuteDeleteAsync(cancellationToken);
         return deleted != 0;

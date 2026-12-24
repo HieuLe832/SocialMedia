@@ -11,6 +11,7 @@ internal sealed class EfBlockStore(AppDbContext db, SocialPairLock pairLock, Tim
 {
     public async Task BlockAsync(Guid viewerId, Guid targetId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfBlockStore.BlockAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await pairLock.AcquireAsync(viewerId, targetId, cancellationToken);
         if (!await db.Users.AnyAsync(user => user.Id == targetId, cancellationToken))
@@ -28,6 +29,7 @@ internal sealed class EfBlockStore(AppDbContext db, SocialPairLock pairLock, Tim
 
     public async Task UnblockAsync(Guid viewerId, Guid targetId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfBlockStore.UnblockAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await pairLock.AcquireAsync(viewerId, targetId, cancellationToken);
         await db.Blocks.Where(block => block.BlockerId == viewerId && block.BlockedId == targetId).ExecuteDeleteAsync(cancellationToken);
@@ -36,6 +38,7 @@ internal sealed class EfBlockStore(AppDbContext db, SocialPairLock pairLock, Tim
 
     public async Task<PageResult<UserSummary>> ListAsync(Guid viewerId, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfBlockStore.ListAsync");
         var blocks = await db.Blocks.AsNoTracking().Where(block => block.BlockerId == viewerId)
             .OrderByDescending(block => block.CreatedAt).ThenBy(block => block.BlockedId)
             .Skip((page - 1) * pageSize).Take(pageSize + 1)

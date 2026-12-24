@@ -9,12 +9,16 @@ namespace SocialMedia.Infrastructure.Users;
 
 internal sealed class EfProfileQueries(AppDbContext db, Visibility visibility) : IProfileQueries
 {
-    public async Task<ProfileResult> GetProfileAsync(Guid viewerId, Guid id, CancellationToken cancellationToken) =>
-        await ProjectProfiles(visibility.Users(viewerId).Where(user => user.Id == id), viewerId).SingleOrDefaultAsync(cancellationToken)
-        ?? throw new UseCaseException(ErrorKind.NotFound, "User not found.");
+    public async Task<ProfileResult> GetProfileAsync(Guid viewerId, Guid id, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("EfProfileQueries.GetProfileAsync");
+        return await ProjectProfiles(visibility.Users(viewerId).Where(user => user.Id == id), viewerId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new UseCaseException(ErrorKind.NotFound, "User not found.");
+    }
 
     public async Task<PageResult<ProfileResult>> SearchAsync(Guid viewerId, string query, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfProfileQueries.SearchAsync");
         var term = query.Trim().ToLowerInvariant();
         if (term.Length == 0)
             throw new UseCaseException(ErrorKind.Validation, "Enter a search query.");
@@ -29,6 +33,7 @@ internal sealed class EfProfileQueries(AppDbContext db, Visibility visibility) :
 
     public async Task<PageResult<UserSuggestionResult>> SuggestionsAsync(Guid viewerId, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfProfileQueries.SuggestionsAsync");
         var visible = visibility.Users(viewerId);
         var visibleIds = visible.Select(user => user.Id);
         var followed = db.Follows.Where(follow => follow.FollowerId == viewerId && visibleIds.Contains(follow.FolloweeId))

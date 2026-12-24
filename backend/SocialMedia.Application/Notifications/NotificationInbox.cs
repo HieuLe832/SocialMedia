@@ -9,11 +9,15 @@ public interface INotificationInbox
 
 public sealed class NotificationCommands(INotificationInbox inbox, TimeProvider time)
 {
-    public Task MarkAllReadAsync(Guid viewerId, CancellationToken cancellationToken) =>
-        inbox.MarkAllReadAsync(viewerId, time.GetUtcNow(), cancellationToken);
+    public Task MarkAllReadAsync(Guid viewerId, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("NotificationCommands.MarkAllReadAsync");
+        return inbox.MarkAllReadAsync(viewerId, time.GetUtcNow(), cancellationToken);
+    }
 
     public async Task DeleteAsync(Guid viewerId, Guid id, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("NotificationCommands.DeleteAsync");
         if (!await inbox.TryDeleteAsync(viewerId, id, cancellationToken))
             throw new UseCaseException(ErrorKind.NotFound, "Notification not found.");
     }

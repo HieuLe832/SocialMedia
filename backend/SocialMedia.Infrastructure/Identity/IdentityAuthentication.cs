@@ -15,6 +15,7 @@ internal sealed class IdentityAuthentication(AppDbContext db, UserManager<AppUse
 {
     public async Task<AccountResult> RegisterAsync(Guid id, string username, string email, string password, string displayName, DateTimeOffset now)
     {
+        using var layerActivity = LayerActivity.Start("IdentityAuthentication.RegisterAsync");
         var user = new AppUser
         {
             Id = id,
@@ -36,6 +37,7 @@ internal sealed class IdentityAuthentication(AppDbContext db, UserManager<AppUse
 
     public async Task<TokenPair> LoginAsync(string login, string password, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("IdentityAuthentication.LoginAsync");
         var user = await users.FindByNameAsync(login) ?? await users.FindByEmailAsync(login);
         if (user is null || !user.IsActive)
             throw new UseCaseException(ErrorKind.Unauthorized, "Invalid login or password.");

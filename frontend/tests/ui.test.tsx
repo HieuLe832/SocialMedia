@@ -8,10 +8,11 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../src/app/auth";
 import { AppRoutes } from "../src/app/App";
 import { api } from "../src/api/client";
+import { HubConnectionBuilder, type HubConnection } from "@microsoft/signalr";
 
 const user = {
   id: "me",
@@ -58,6 +59,12 @@ function renderApp(path = "/") {
     </QueryClientProvider>,
   );
 }
+beforeEach(() => {
+  vi.spyOn(HubConnectionBuilder.prototype, "build").mockReturnValue({
+    on: vi.fn(), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn(),
+    start: vi.fn().mockResolvedValue(undefined), stop: vi.fn().mockResolvedValue(undefined),
+  } as unknown as HubConnection);
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -138,9 +145,36 @@ it("contrasts post creation calls with source dependencies and remembers the ins
 
 it("keeps the system map available even if the API cannot restore a session", async () => {
   vi.spyOn(api, "refresh").mockRejectedValue(new Error("API unavailable"));
+  vi.spyOn(HubConnectionBuilder.prototype, "build").mockReturnValue({
+    on: vi.fn(), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn(),
+    start: vi.fn().mockRejectedValue(new Error("API unavailable")), stop: vi.fn().mockResolvedValue(undefined),
+  } as unknown as HubConnection);
   renderApp("/system");
+  expect(await screen.findByText("Mất kết nối")).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Kiến trúc hệ thống" })).toBeTruthy();
   expect(screen.getByText("PostgreSQL 17")).toBeTruthy();
+});
+
+it("renders server activity in Live mode and keeps request events out of Replay", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  let receive: ((event: unknown) => void) | undefined;
+  const start = vi.fn().mockResolvedValue(undefined);
+  const stop = vi.fn().mockResolvedValue(undefined);
+  vi.spyOn(HubConnectionBuilder.prototype, "build").mockReturnValue({
+    on: (name: string, callback: (event: unknown) => void) => { if (name === "Activity") receive = callback; },
+    onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn(), start, stop,
+  } as unknown as HubConnection);
+  const { unmount } = renderApp("/system");
+  expect(await screen.findByText("Trực tuyến")).toBeTruthy();
+  await waitFor(() => expect(start).toHaveBeenCalled());
+  const event = { requestId: "abc", method: "POST", route: "/api/v1/posts", timestamp: 123456789, phase: "entered", layer: "application", operation: "PostCommands.CreateAsync", from: "api", sequence: 1 };
+  receive?.(event);
+  expect(await screen.findByText("PostCommands.CreateAsync")).toBeTruthy();
+  expect(screen.getByText("POST /api/v1/posts")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Diễn tập" }));
+  expect(screen.queryByText("PostCommands.CreateAsync")).toBeNull();
+  unmount();
+  expect(stop).toHaveBeenCalled();
 });
 
 it("explores the activity graph and runs a clearly labeled request replay", async () => {

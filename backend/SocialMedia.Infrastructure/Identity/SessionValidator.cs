@@ -14,6 +14,9 @@ internal static class SessionQueries
 
 internal sealed class SessionValidator(AppDbContext db) : ISessionValidator
 {
-    public Task<bool> IsActiveAsync(Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        db.Sessions.ActiveSessions(now).AnyAsync(session => session.Id == sessionId && session.UserId == userId, cancellationToken);
+    public Task<bool> IsActiveAsync(Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("SessionValidator.IsActiveAsync");
+        return db.Sessions.ActiveSessions(now).AnyAsync(session => session.Id == sessionId && session.UserId == userId, cancellationToken);
+    }
 }

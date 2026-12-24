@@ -15,6 +15,7 @@ internal sealed class EfReportStore(AppDbContext db, Visibility visibility, Time
 {
     public async Task<ReportResult> CreateAsync(Guid reporterId, ReportTarget type, Guid targetId, string reason, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfReportStore.CreateAsync");
         var target = type switch
         {
             ReportTarget.Post => await visibility.Posts(reporterId).Where(post => post.Id == targetId)
@@ -48,6 +49,7 @@ internal sealed class EfReportStore(AppDbContext db, Visibility visibility, Time
 
     public async Task<PageResult<ReportResult>> ListAsync(ReportStatus? status, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfReportStore.ListAsync");
         var reports = db.Reports.AsNoTracking();
         if (status is { } state)
             reports = reports.Where(report => report.Status == state);
@@ -58,6 +60,7 @@ internal sealed class EfReportStore(AppDbContext db, Visibility visibility, Time
 
     public async Task<ReportResult> ResolveAsync(Guid moderatorId, Guid id, string decisionText, string notes, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfReportStore.ResolveAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var report = await db.Reports.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new UseCaseException(ErrorKind.NotFound, "Report not found.");

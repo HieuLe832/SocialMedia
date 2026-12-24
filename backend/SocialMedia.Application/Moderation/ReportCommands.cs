@@ -8,6 +8,7 @@ public sealed class ReportCommands(IReportStore reports)
 {
     public Task<ReportResult> CreateAsync(Guid reporterId, string targetType, Guid targetId, string reason, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("ReportCommands.CreateAsync");
         if (targetId == Guid.Empty)
             throw new UseCaseException(ErrorKind.Validation, "Specify the report target.");
         var type = targetType.Trim().ToLowerInvariant() switch
@@ -22,6 +23,7 @@ public sealed class ReportCommands(IReportStore reports)
 
     public Task<PageResult<ReportResult>> ListAsync(string status, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("ReportCommands.ListAsync");
         ReportStatus? filter = status.Trim().ToLowerInvariant() switch
         {
             "all" => null,
@@ -33,8 +35,11 @@ public sealed class ReportCommands(IReportStore reports)
         return reports.ListAsync(filter, page, pageSize, cancellationToken);
     }
 
-    public Task<ReportResult> ResolveAsync(Guid moderatorId, Guid id, string decision, string notes, CancellationToken cancellationToken) =>
-        reports.ResolveAsync(moderatorId, id, decision, NormalizeText(notes), cancellationToken);
+    public Task<ReportResult> ResolveAsync(Guid moderatorId, Guid id, string decision, string notes, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("ReportCommands.ResolveAsync");
+        return reports.ResolveAsync(moderatorId, id, decision, NormalizeText(notes), cancellationToken);
+    }
 
     public static string NormalizeText(string value) => ContentRules.TryNormalize(value, 500, out var normalized)
         ? normalized : throw new UseCaseException(ErrorKind.Validation, "Enter 1–500 characters without null characters.");

@@ -15,19 +15,32 @@ async function register(page: Page, username: string, name: string) {
 }
 
 test("system map is accessible without signing in and supports mobile exploration", async ({
-  page,
+  page, browser,
 }, testInfo) => {
+  const sockets: string[] = [];
+  page.on("websocket", socket => sockets.push(socket.url()));
   await page.goto("/login");
   await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
   await expect(page).toHaveURL(/\/system$/);
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bản đồ hoạt động" })).toBeVisible();
-  const app = await page.context().newPage();
+  await expect(page.getByText("Trực tuyến", { exact: true })).toBeVisible();
+  expect(sockets.some(url => url.includes("/api/system/activity"))).toBe(true);
+  // A separate browser context has no shared BroadcastChannel or cookies.
+  const other = await browser.newContext();
+  const app = await other.newPage();
   try {
     await register(app, "e2e_observed", "Observed");
     await expect(page.getByText("POST /api/v1/auth/register", { exact: true })).toBeVisible();
+    await app.getByRole("textbox", { name: "Nội dung bài viết" }).fill("Post from another browser context");
+    await app.getByRole("button", { name: "Đăng bài" }).click();
+    await expect(page.getByText("POST /api/v1/posts", { exact: true })).toBeVisible();
+    for (const operation of ["PostsController.Create", "PostCommands.CreateAsync", "ContentRules.TryNormalize", "EfPostWrites.CreateAsync"]) {
+      await expect(page.getByText(operation, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText("PostgreSQL command", { exact: true }).first()).toBeVisible();
   } finally {
-    await app.close();
+    await other.close();
   }
   await page.screenshot({
     path: testInfo.outputPath("system-overview.png"),

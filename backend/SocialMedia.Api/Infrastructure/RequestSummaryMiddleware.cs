@@ -8,7 +8,7 @@ public sealed class RequestSummaryMiddleware(RequestDelegate next, ILogger<Reque
     public static string TraceId(HttpContext context) =>
         Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, SystemActivityPublisher activityPublisher)
     {
         var traceId = TraceId(context);
         using var scope = logger.BeginScope(new Dictionary<string, object?> { ["TraceId"] = traceId });
@@ -34,6 +34,7 @@ public sealed class RequestSummaryMiddleware(RequestDelegate next, ILogger<Reque
         });
 
         var start = Stopwatch.GetTimestamp();
+        using var activity = api ? activityPublisher.Begin(method, route.Replace(":guid", "")) : null;
         try
         {
             await next(context);
@@ -45,6 +46,7 @@ public sealed class RequestSummaryMiddleware(RequestDelegate next, ILogger<Reque
             var status = cancelled ? 499 : context.Response.StatusCode;
             var level = cancelled ? LogLevel.Information : status >= 500 ? LogLevel.Error :
                 status == 429 || elapsed >= 1000 ? LogLevel.Warning : LogLevel.Information;
+            activity?.Complete(status, elapsed);
             if (api)
                 OperationalMetrics.Record(method, route, status, elapsed, context.Items["RateLimitPolicy"] as string);
             logger.Log(level, new EventId(1001, "RequestCompleted"),

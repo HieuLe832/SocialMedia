@@ -13,11 +13,15 @@ public sealed class SessionCommands(ISessionLifecycle sessions)
 {
     public Task<TokenPair> RefreshAsync(string? token, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionCommands.RefreshAsync");
         if (string.IsNullOrEmpty(token))
             throw new UseCaseException(ErrorKind.Unauthorized, "Invalid or expired refresh token.");
         return sessions.RefreshAsync(token, cancellationToken);
     }
 
-    public Task LogoutAsync(string? token, Guid? sessionId, CancellationToken cancellationToken) =>
-        string.IsNullOrEmpty(token) && sessionId is null ? Task.CompletedTask : sessions.LogoutAsync(token, sessionId, cancellationToken);
+    public Task LogoutAsync(string? token, Guid? sessionId, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("SessionCommands.LogoutAsync");
+        return string.IsNullOrEmpty(token) && sessionId is null ? Task.CompletedTask : sessions.LogoutAsync(token, sessionId, cancellationToken);
+    }
 }

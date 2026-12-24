@@ -468,3 +468,32 @@
     left: 50%;
   }
 }
+
+.live-connection {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.live-connection .activity-dot.connecting,
+.live-connection .activity-dot.reconnecting { background: #d7a957; }
+.live-connection .activity-dot.unavailable,
+.live-connection .activity-dot.restricted { background: #a16c65; }
+.live-connection .activity-dot.connected { box-shadow: 0 0 0 3px #43a98527; }
+.activity-status.status-pending { background: #ecf1eb; color: #5b7063; }
+.live-events > li { gap: 8px; }
+.live-events code { overflow-wrap: anywhere; font-size: 12px; }
+.live-steps { list-style: none; padding: 0; margin: 0; }
+.live-steps li {
+  padding: 5px 0; border: 0; display: grid;
+  grid-template-columns: 10px minmax(0, 1fr); gap: 6px; align-items: start;
+}
+.live-steps li > div { display: grid; gap: 3px; min-width: 0; }
+.activity-events .live-steps li strong { font-size: 11px; overflow-wrap: anywhere; }
+.live-steps small { color: var(--muted); font-size: 10px; }
+.live-layer { width: 7px; height: 7px; border-radius: 50%; background: #489180; margin-top: 4px; }
+.live-layer.domain { background: #dcad61; }
+.live-layer.postgres { background: #6d9ed1; }
+.live-layer.infrastructure { background: #7d9e6d; }
+
+.activity-node.api.live-error { border-color: #f1a08f; box-shadow: 0 0 0 8px #df8b7b25, 0 0 0 16px #df8b7b15; }

@@ -10,6 +10,7 @@ public static class ReportDecisionPolicy
 {
     public static ReportDecision Evaluate(ReportTarget target, string decision, bool isSelf)
     {
+        using var layerActivity = LayerActivity.Start("ReportDecisionPolicy.Evaluate");
         var normalized = decision.Trim().ToLowerInvariant();
         return normalized switch
         {

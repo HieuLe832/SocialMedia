@@ -11,6 +11,8 @@ import {
   Layers, Play, Radar, Server, ShieldCheck, Square,
 } from "lucide-react";
 import { requestActivity } from "../api/activity";
+import { groupRequests, useLiveActivity, type LiveActivityEvent } from "../api/live-activity";
+import { useAuth } from "../app/auth";
 import "./system-activity.css";
 
 type FlowLayer = "Frontend" | "API" | "Application" | "Domain" | "Infrastructure" | "PostgreSQL";
@@ -160,13 +162,14 @@ function replayPath(flow: RequestFlow, index: number): NodeId[] {
 }
 
 function SystemGraph({
-  selected, onSelect, path, pulseKey, tone,
+  selected, onSelect, path, pulseKey, tone, liveEvents = [],
 }: {
   selected: NodeId;
   onSelect: (id: NodeId) => void;
   path: NodeId[];
   pulseKey: string;
   tone: "normal" | "error";
+  liveEvents?: LiveActivityEvent[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 780, height: 520 });
@@ -191,7 +194,15 @@ function SystemGraph({
     return { x, y };
   }
 
-  const pulseEdges = path.slice(1).map((to, index) => [path[index], to] as [NodeId, NodeId]);
+  const pulseEdges = path.slice(1).map((to, index) => ({ from: path[index], to, key: pulseKey + index, delay: index * 170, tone }));
+  liveEvents.forEach((event, index) => {
+    if (event.from && event.from !== event.layer) pulseEdges.push({
+      from: event.from, to: event.layer, key: event.requestId + ":" + event.sequence,
+      delay: index * 100, tone: "normal",
+    });
+  });
+  const activeNodes = new Set([...path, ...liveEvents.flatMap(event => event.from ? [event.from, event.layer] : [event.layer])]);
+  const apiError = liveEvents.some(event => event.phase === "completed" && (event.status ?? 0) >= 400);
   return (
     <div className={"activity-graph" + (narrow ? " compact" : "")} ref={ref} aria-label="Bản đồ các thành phần hệ thống">
       <div className="activity-graph-caption">
@@ -201,8 +212,7 @@ function SystemGraph({
         const start = point(a), end = point(b);
         const dx = (end.x - start.x) * size.width / 100;
         const dy = (end.y - start.y) * size.height / 100;
-        const matching = pulseEdges.map(([from, to], index) => ({ from, to, index }))
-          .filter(({ from, to }) => (from === a && to === b) || (from === b && to === a));
+        const matching = pulseEdges.filter(({ from, to }) => (from === a && to === b) || (from === b && to === a));
         return (
           <div
             className={"activity-edge" + (matching.length ? " illuminated" : "")}
@@ -210,9 +220,9 @@ function SystemGraph({
             aria-hidden="true"
             style={{ left: start.x + "%", top: start.y + "%", width: Math.hypot(dx, dy), transform: "rotate(" + Math.atan2(dy, dx) + "rad)" }}
           >
-            {matching.map(({ from, index }) => (
-              <i key={pulseKey + index} className={"activity-packet tone-" + tone + (from === b ? " reverse" : "")}
-                style={{ animationDelay: (index * 170) + "ms" }} />
+            {matching.map(({ from, key, delay, tone }) => (
+              <i key={key} className={"activity-packet tone-" + tone + (from === b ? " reverse" : "")}
+                style={{ animationDelay: delay + "ms" }} />
             ))}
           </div>
         );
@@ -222,7 +232,7 @@ function SystemGraph({
         return (
           <button
             key={id} aria-label={label} aria-pressed={selected === id}
-            className={"activity-node " + id + (path.includes(id) ? " active" : "")}
+            className={"activity-node " + id + (activeNodes.has(id) ? " active" : "") + (id === "api" && apiError ? " live-error" : "")}
             onClick={() => onSelect(id)}
             style={{ left: x + "%", top: y + "%" }}
           >
@@ -236,9 +246,43 @@ function SystemGraph({
   );
 }
 
+function LiveLog({ requests }: { requests: LiveActivityEvent[][] }) {
+  if (!requests.length) return <p className="activity-empty">Chưa có request từ server. Mở Mạch ở tab khác hoặc thiết bị khác để xem hoạt động.</p>;
+  return <ol className="activity-events live-events">
+    {requests.map(trace => {
+      const first = trace[0];
+      const completed = trace.find(event => event.phase === "completed");
+      return <li key={first.requestId}>
+        <code>{first.method} {first.route}</code>
+        <div><span className={"activity-status " + (completed?.status && completed.status < 400 ? "status-ok" : completed ? "status-error" : "status-pending")}>
+          {completed?.status ?? "Đang xử lý"}</span>
+          <small>{completed?.durationMs != null ? Math.round(completed.durationMs) + " ms · " : ""}{new Date(first.timestamp).toLocaleTimeString("vi-VN")}</small></div>
+        <ol className="live-steps">{trace.filter(event => event.phase === "entered").map(event => (
+          <li key={event.sequence}><span className={"live-layer " + event.layer} />
+            <div><small>{nodes.find(node => node.id === event.layer)?.label} · +{Math.max(0, event.timestamp - first.timestamp)} ms</small><strong>{event.operation}</strong></div>
+          </li>
+        ))}</ol>
+      </li>;
+    })}
+  </ol>;
+}
+
 export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
   const events = useSyncExternalStore(requestActivity.subscribe, requestActivity.snapshot);
-  const [mode, setMode] = useState<"observe" | "replay">("observe");
+  const [mode, setMode] = useState<"live" | "observe" | "replay">("live");
+  const { session, isModerator } = useAuth();
+  const live = useLiveActivity(mode === "live", isModerator ? session?.accessToken : undefined);
+  const liveRequests = groupRequests(live.events);
+  const newestLive = live.events[0];
+  const [expiredPulse, setExpiredPulse] = useState<LiveActivityEvent>();
+  const livePulses = newestLive && newestLive !== expiredPulse
+    ? live.events.filter(event => newestLive.receivedAt - event.receivedAt < 1200).slice(0, 18).reverse()
+    : [];
+  useEffect(() => {
+    if (!newestLive) return;
+    const timer = window.setTimeout(() => setExpiredPulse(newestLive), 3000);
+    return () => window.clearTimeout(timer);
+  }, [newestLive]);
   const [selected, setSelected] = useState<NodeId>("api");
   const [flow, setFlow] = useState(flows[0]);
   const [playing, setPlaying] = useState(false);
@@ -252,7 +296,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
       ? ["frontend", "proxy", "frontend"]
       : ["frontend", "proxy", "api", "proxy", "frontend"]
     : [];
-  const path = mode === "observe" ? livePath : step >= 0 ? replayPath(flow, step) : [];
+  const path = mode === "live" ? [] : mode === "observe" ? livePath : step >= 0 ? replayPath(flow, step) : [];
 
   useEffect(() => {
     if (!playing) return;
@@ -263,7 +307,7 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
     return () => window.clearTimeout(timer);
   }, [playing, step, flow]);
 
-  function changeMode(value: "observe" | "replay") {
+  function changeMode(value: "live" | "observe" | "replay") {
     setPlaying(false);
     setStep(-1);
     setMode(value);
@@ -277,12 +321,21 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
           <p>Khám phá các kết nối và chuyển động của request qua Mạch.</p>
         </div>
         <div className="activity-mode" role="group" aria-label="Chế độ hoạt động">
-          <button aria-pressed={mode === "observe"} onClick={() => changeMode("observe")}><span className="activity-dot" /> Quan sát HTTP</button>
+          <button aria-pressed={mode === "live"} onClick={() => changeMode("live")}><span className="activity-dot" /> Live</button>
+          <button aria-pressed={mode === "observe"} onClick={() => changeMode("observe")}>Quan sát HTTP</button>
           <button aria-pressed={mode === "replay"} onClick={() => changeMode("replay")}><Play size={15} /> Diễn tập</button>
         </div>
       </div>
       <div className="activity-toolbar">
-        {mode === "observe" ? (
+        {mode === "live" ? (
+          <>
+            <div className="live-connection" role="status"><span className={"activity-dot " + live.status} /><span>{{
+              connected: "Trực tuyến", connecting: "Đang kết nối", reconnecting: "Đang kết nối lại", unavailable: "Mất kết nối", restricted: "Cần quyền Moderator",
+            }[live.status]}</span> <span className="activity-toolbar-divider" /> <strong>{liveRequests.length}</strong> request</div>
+            {live.status === "unavailable" || live.status === "restricted" ? <button className="btn secondary small" onClick={live.retry}>Kết nối lại</button> :
+              <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở Mạch ở tab mới <ArrowUpRight size={14} /></Link>}
+          </>
+        ) : mode === "observe" ? (
           <>
             <div><strong>{events.length}</strong> request gần nhất <span className="activity-toolbar-divider" /> <strong>{events.filter((e) => e.status >= 200 && e.status < 400).length}</strong> thành công</div>
             <Link to="/" target="_blank" rel="noopener" className="btn secondary small">Mở Mạch ở tab mới <ArrowUpRight size={14} /></Link>
@@ -304,7 +357,8 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
       </div>
       <div className="activity-workspace">
         <SystemGraph selected={selected} onSelect={setSelected} path={path}
-          pulseKey={mode === "observe" ? "live" + latest?.id : "sample" + run + "-" + step}
+          pulseKey={mode === "observe" ? "http" + latest?.id : "sample" + run + "-" + step}
+          liveEvents={mode === "live" ? livePulses : []}
           tone={mode === "observe" && latest && (latest.status === 0 || latest.status >= 400) ? "error" : "normal"} />
         <aside className="activity-inspector">
           <div className="activity-component">
@@ -315,10 +369,10 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
           </div>
           <div className="activity-log">
             <div className="activity-log-title">
-              <h3>{mode === "observe" ? "HTTP gần đây" : "Diễn tiến request"}</h3>
-              <span className="activity-eyebrow">{mode === "observe" ? "TRÌNH DUYỆT" : "MÔ PHỎNG"}</span>
+              <h3>{mode === "live" ? "Request trực tiếp" : mode === "observe" ? "HTTP gần đây" : "Diễn tiến request"}</h3>
+              <span className="activity-eyebrow">{mode === "live" ? "SIGNALR" : mode === "observe" ? "TRÌNH DUYỆT" : "MÔ PHỎNG"}</span>
             </div>
-            {mode === "observe" ? (
+            {mode === "live" ? <LiveLog requests={liveRequests} /> : mode === "observe" ? (
               events.length ? <ol className="activity-events">
                 {events.map((event) => (
                   <li key={event.id}>
@@ -345,7 +399,9 @@ export function ActivityMap({ flows }: { flows: RequestFlow[] }) {
           </div>
         </aside>
       </div>
-      <p className="activity-footnote">{mode === "observe"
+      <p className="activity-footnote">{mode === "live"
+        ? "Sự kiện thật từ backend qua SignalR. Graph sáng ở các lớp được ghi nhận; thời gian và trạng thái lấy từ request thực tế. Nhật ký lưu trong phiên trang, không chứa nội dung hoặc dữ liệu cá nhân."
+        : mode === "observe"
         ? "Quan sát các request gần đây từ những tab Mạch cùng trình duyệt. Đường truyền chỉ biểu diễn HTTP; không thu nội dung, token hoặc dữ liệu cá nhân."
         : "Diễn tập dựa trên mã nguồn. Các xung và kết quả minh họa luồng thành công, không thực thi request thật."}</p>
     </section>

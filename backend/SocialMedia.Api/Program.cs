@@ -103,6 +103,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                // Browser WebSockets and SSE carry the bearer token in a query parameter.
+                if (context.HttpContext.Request.Path == SystemActivityHub.Path &&
+                    context.Request.Query.TryGetValue("access_token", out var token))
+                    context.Token = token;
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 var principal = context.Principal!;
@@ -123,6 +131,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<SystemActivityPublisher>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<SystemActivityPublisher>());
+var publicSystemActivity = builder.Configuration.GetValue("SystemActivity:AllowAnonymous", builder.Environment.IsDevelopment());
 builder.Services.AddSingleton<TrafficLimits>();
 if (builder.Configuration.GetValue<bool>("Monitoring:Enabled"))
 {
@@ -162,7 +174,7 @@ if (IPAddress.TryParse(builder.Configuration["Operations:TrustedProxy"], out var
         options.ForwardLimit = 1;
     });
 }
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<SystemActivityActionFilter>());
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -284,6 +296,12 @@ app.Use((context, next) => context.RequestServices.GetRequiredService<TrafficLim
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).ExcludeFromDescription();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).ExcludeFromDescription();
 app.MapControllers();
+var systemActivity = app.MapHub<SystemActivityHub>(SystemActivityHub.Path, options =>
+{
+    options.CloseOnAuthenticationExpiration = true;
+}).ExcludeFromDescription();
+if (!publicSystemActivity)
+    systemActivity.RequireAuthorization(policy => policy.RequireRole("Moderator"));
 app.Run();
 
 static string ReadSecret(string path)

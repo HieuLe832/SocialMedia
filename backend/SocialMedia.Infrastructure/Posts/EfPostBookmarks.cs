@@ -11,6 +11,7 @@ internal sealed class EfPostBookmarks(AppDbContext db, Visibility visibility, Ti
 {
     public async Task BookmarkAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostBookmarks.BookmarkAsync");
         await visibility.EnsurePostAsync(viewerId, postId, cancellationToken);
         var now = time.GetUtcNow();
         try
@@ -27,12 +28,16 @@ internal sealed class EfPostBookmarks(AppDbContext db, Visibility visibility, Ti
         }
     }
 
-    public async Task RemoveBookmarkAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken) =>
+    public async Task RemoveBookmarkAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("EfPostBookmarks.RemoveBookmarkAsync");
         await db.Bookmarks.Where(bookmark => bookmark.UserId == viewerId && bookmark.PostId == postId)
-            .ExecuteDeleteAsync(cancellationToken);
+                .ExecuteDeleteAsync(cancellationToken);
+    }
 
     public async Task<BookmarkPageResult> BookmarksAsync(Guid viewerId, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostBookmarks.BookmarksAsync");
         var bookmarks = db.Bookmarks.AsNoTracking().Where(bookmark => bookmark.UserId == viewerId);
         if (TimelineCursor.Decode(cursor) is { } point)
         {

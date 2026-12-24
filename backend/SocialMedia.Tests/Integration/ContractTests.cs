@@ -29,6 +29,8 @@ public sealed class ContractTests : ApiTest
         var client = Client();
         using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
         var paths = document.RootElement.GetProperty("paths");
+        Assert.False(paths.TryGetProperty("/api/system/activity", out _));
+        Assert.False(paths.TryGetProperty("/api/system/activity/negotiate", out _));
         Assert.Equal("bearer", document.RootElement.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         var actualRoutes = paths.EnumerateObject().SelectMany(path => path.Value.EnumerateObject().Where(operation => verbs.Contains(operation.Name)).Select(operation => (path.Name, operation.Name))).ToHashSet();
         var expectedRoutes = expected.SelectMany(path => path.Value.Split(' ').Select(method => (Api + path.Key, method))).ToHashSet();

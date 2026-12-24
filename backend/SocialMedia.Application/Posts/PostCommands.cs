@@ -8,6 +8,7 @@ public sealed class PostCommands(IPostWrites writes, IPostQueries queries, TimeP
 
     public async Task<PostResult> CreateAsync(Guid authorId, string content, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("PostCommands.CreateAsync");
         var normalized = Normalize(content);
         var id = Guid.NewGuid();
         await writes.CreateAsync(authorId, id, normalized, time.GetUtcNow(), cancellationToken);
@@ -16,6 +17,7 @@ public sealed class PostCommands(IPostWrites writes, IPostQueries queries, TimeP
 
     public async Task<PostResult> UpdateAsync(Guid viewerId, Guid postId, string content, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("PostCommands.UpdateAsync");
         await writes.UpdateAsync(viewerId, postId, Normalize(content), time.GetUtcNow(), cancellationToken);
         return await queries.GetAsync(viewerId, postId, cancellationToken);
     }

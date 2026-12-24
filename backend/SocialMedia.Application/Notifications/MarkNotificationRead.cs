@@ -9,6 +9,7 @@ public sealed class MarkNotificationRead(INotificationStore notifications, TimeP
 {
     public async Task ExecuteAsync(Guid viewerId, Guid id, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("MarkNotificationRead.ExecuteAsync");
         if (!await notifications.TryMarkVisibleReadAsync(viewerId, id, time.GetUtcNow(), cancellationToken))
             throw new UseCaseException(ErrorKind.NotFound, "Notification not found.");
     }

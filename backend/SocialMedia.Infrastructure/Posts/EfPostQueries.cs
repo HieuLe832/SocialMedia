@@ -9,12 +9,16 @@ namespace SocialMedia.Infrastructure.Posts;
 
 internal sealed class EfPostQueries(AppDbContext db, Visibility visibility) : IPostQueries
 {
-    public async Task<PostResult> GetAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken) =>
-        await Project(visibility.Posts(viewerId).Where(post => post.Id == postId), viewerId).SingleOrDefaultAsync(cancellationToken)
-        ?? throw new UseCaseException(ErrorKind.NotFound, "Post not found.");
+    public async Task<PostResult> GetAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("EfPostQueries.GetAsync");
+        return await Project(visibility.Posts(viewerId).Where(post => post.Id == postId), viewerId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new UseCaseException(ErrorKind.NotFound, "Post not found.");
+    }
 
     public Task<PostPageResult> FeedAsync(Guid viewerId, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostQueries.FeedAsync");
         var posts = visibility.Posts(viewerId).Where(post => post.AuthorId == viewerId ||
             db.Follows.Any(follow => follow.FollowerId == viewerId && follow.FolloweeId == post.AuthorId));
         return ReadPageAsync(posts, viewerId, cursor, limit, cancellationToken);
@@ -22,12 +26,14 @@ internal sealed class EfPostQueries(AppDbContext db, Visibility visibility) : IP
 
     public async Task<PostPageResult> UserPostsAsync(Guid viewerId, Guid authorId, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostQueries.UserPostsAsync");
         await visibility.EnsureUserAsync(viewerId, authorId, cancellationToken);
         return await ReadPageAsync(visibility.Posts(viewerId).Where(post => post.AuthorId == authorId), viewerId, cursor, limit, cancellationToken);
     }
 
     public Task<PostPageResult> SearchAsync(Guid viewerId, string query, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostQueries.SearchAsync");
         var term = query.Trim().ToLowerInvariant();
         if (term.Length == 0 || term.Contains('\0'))
             throw new UseCaseException(ErrorKind.Validation, "Enter a search query.");

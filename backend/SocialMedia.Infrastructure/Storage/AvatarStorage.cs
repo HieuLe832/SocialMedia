@@ -8,6 +8,7 @@ internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> log
 {
     public async Task<string> SaveAsync(Stream input, long length, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("AvatarStorage.SaveAsync");
         if (length is < 12 or > AvatarCommands.MaxFileSize)
             throw InvalidSize();
 
@@ -57,6 +58,7 @@ internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> log
 
     public void Delete(string? url)
     {
+        using var layerActivity = LayerActivity.Start("AvatarStorage.Delete");
         if (url is null || !url.StartsWith(AvatarCommands.UrlPrefix, StringComparison.Ordinal))
             return;
 

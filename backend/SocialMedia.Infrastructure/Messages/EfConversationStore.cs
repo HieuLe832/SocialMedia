@@ -14,6 +14,7 @@ internal sealed class EfConversationStore(AppDbContext db, Visibility visibility
 {
     public async Task<(ConversationResult Conversation, bool Created)> OpenAsync(Guid viewerId, Guid otherId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfConversationStore.OpenAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await pairLock.AcquireAsync(viewerId, otherId, cancellationToken);
         await visibility.EnsureUserAsync(viewerId, otherId, cancellationToken);
@@ -36,6 +37,7 @@ internal sealed class EfConversationStore(AppDbContext db, Visibility visibility
 
     public async Task<ConversationPageResult> ListAsync(Guid viewerId, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfConversationStore.ListAsync");
         var conversations = Visible(viewerId);
         if (TimelineCursor.Decode(cursor) is { } point)
             conversations = conversations.Where(conversation => EF.Functions.LessThan(ValueTuple.Create(conversation.LastActivityAt, conversation.Id), ValueTuple.Create(point.CreatedAt, point.Id)));
@@ -49,6 +51,7 @@ internal sealed class EfConversationStore(AppDbContext db, Visibility visibility
 
     public async Task<MessagePageResult> MessagesAsync(Guid viewerId, Guid id, long? before, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfConversationStore.MessagesAsync");
         await EnsureVisibleAsync(viewerId, id, cancellationToken);
         var query = db.Messages.AsNoTracking().Where(message => message.ConversationId == id);
         if (before is { } sequence)
@@ -62,6 +65,7 @@ internal sealed class EfConversationStore(AppDbContext db, Visibility visibility
 
     public async Task<MessageResult> SendAsync(Guid viewerId, Guid id, string content, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfConversationStore.SendAsync");
         var otherId = await FindOtherAsync(viewerId, id, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await pairLock.AcquireAsync(viewerId, otherId, cancellationToken);
@@ -78,6 +82,7 @@ internal sealed class EfConversationStore(AppDbContext db, Visibility visibility
 
     public async Task MarkReadAsync(Guid viewerId, Guid id, Guid messageId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfConversationStore.MarkReadAsync");
         await EnsureVisibleAsync(viewerId, id, cancellationToken);
         var sequence = await db.Messages.Where(message => message.ConversationId == id && message.Id == messageId)
             .Select(message => (long?)message.Sequence).SingleOrDefaultAsync(cancellationToken)

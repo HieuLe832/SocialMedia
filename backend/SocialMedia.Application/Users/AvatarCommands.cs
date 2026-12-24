@@ -14,6 +14,7 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
 
     public async Task<AccountResult> UpdateAsync(Guid id, Stream image, long length, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("AvatarCommands.UpdateAsync");
         var snapshot = await accounts.GetActiveAsync(id);
         var url = await storage.SaveAsync(image, length, cancellationToken);
         AccountResult result;

@@ -11,6 +11,7 @@ x-api: &api
     ASPNETCORE_URLS: http://+:8080;http://+:8081
     AllowedHosts: localhost;web;api;127.0.0.1
     Monitoring__Enabled: ${MACH_MONITORING:-false}
+    SystemActivity__AllowAnonymous: ${MACH_PUBLIC_SYSTEM_ACTIVITY:-true}
     Operations__Port: 8081
     Operations__TrustedProxy: ${MACH_PROXY_IP:-172.30.90.10}
     Operations__DatabasePasswordFile: /run/secrets/api_db_password

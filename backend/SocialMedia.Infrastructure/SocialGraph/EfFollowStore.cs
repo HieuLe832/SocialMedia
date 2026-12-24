@@ -14,6 +14,7 @@ internal sealed class EfFollowStore(AppDbContext db, Visibility visibility, Noti
 {
     public async Task FollowAsync(Guid viewerId, Guid targetId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfFollowStore.FollowAsync");
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -40,12 +41,14 @@ internal sealed class EfFollowStore(AppDbContext db, Visibility visibility, Noti
 
     public async Task UnfollowAsync(Guid viewerId, Guid targetId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfFollowStore.UnfollowAsync");
         await db.Follows.Where(follow => follow.FollowerId == viewerId && follow.FolloweeId == targetId)
             .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<PageResult<UserSummary>> FollowersAsync(Guid viewerId, Guid targetId, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfFollowStore.FollowersAsync");
         await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
         var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
         var followers = await db.Follows.AsNoTracking().Where(follow => follow.FolloweeId == targetId && visibleUsers.Contains(follow.FollowerId))
@@ -58,6 +61,7 @@ internal sealed class EfFollowStore(AppDbContext db, Visibility visibility, Noti
 
     public async Task<PageResult<UserSummary>> FollowingAsync(Guid viewerId, Guid targetId, int page, int pageSize, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfFollowStore.FollowingAsync");
         await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
         var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
         var following = await db.Follows.AsNoTracking().Where(follow => follow.FollowerId == targetId && visibleUsers.Contains(follow.FolloweeId))

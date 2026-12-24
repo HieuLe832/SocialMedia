@@ -8,6 +8,7 @@ public static class ContentRules
 
     public static bool TryNormalize(string value, int limit, out string normalized)
     {
+        using var layerActivity = LayerActivity.Start("ContentRules.TryNormalize");
         normalized = string.Empty;
         if (string.IsNullOrWhiteSpace(value) || value.Length > limit || value.Contains('\0'))
             return false;

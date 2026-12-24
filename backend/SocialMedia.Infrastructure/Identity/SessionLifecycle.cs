@@ -12,6 +12,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
 {
     public async Task<TokenPair> RefreshAsync(string token, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionLifecycle.RefreshAsync");
         var now = time.GetUtcNow();
         var hash = TokenService.HashRefreshToken(token);
         var session = await db.Sessions.AsNoTracking().Include(item => item.User).ActiveSessions(now)
@@ -34,6 +35,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
 
     public async Task LogoutAsync(string? token, Guid? sessionId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionLifecycle.LogoutAsync");
         var hash = token is null ? null : TokenService.HashRefreshToken(token);
         var now = time.GetUtcNow();
         var changed = await db.Sessions.Where(item => item.RevokedAt == null &&
@@ -44,6 +46,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
 
     public async Task<IReadOnlyList<SessionResult>> ListSessionsAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionLifecycle.ListSessionsAsync");
         var now = time.GetUtcNow();
         return await db.Sessions.AsNoTracking()
             .Where(item => item.UserId == userId && item.RevokedAt == null && item.ExpiresAt > now && item.SecurityStamp == item.User.SecurityStamp)
@@ -54,6 +57,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
 
     public async Task RevokeSessionAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionLifecycle.RevokeSessionAsync");
         var now = time.GetUtcNow();
         var changed = await db.Sessions.Where(item => item.UserId == userId && item.Id == sessionId && item.RevokedAt == null && item.ExpiresAt > now)
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, now), cancellationToken);
@@ -64,6 +68,7 @@ internal sealed class SessionLifecycle(AppDbContext db, UserManager<AppUser> use
 
     public async Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("SessionLifecycle.ChangePasswordAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var user = await users.FindByIdAsync(userId.ToString()) ?? throw new UseCaseException(ErrorKind.NotFound, "Account not found.");
         IdentityErrors.EnsureSuccess(await users.ChangePasswordAsync(user, currentPassword, newPassword));

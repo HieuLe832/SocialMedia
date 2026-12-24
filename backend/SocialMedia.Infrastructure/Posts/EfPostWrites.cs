@@ -11,12 +11,14 @@ internal sealed class EfPostWrites(AppDbContext db, Visibility visibility) : IPo
 {
     public async Task CreateAsync(Guid authorId, Guid postId, string content, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostWrites.CreateAsync");
         db.Posts.Add(new Post { Id = postId, AuthorId = authorId, Content = content, CreatedAt = now });
         await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task UpdateAsync(Guid viewerId, Guid postId, string content, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostWrites.UpdateAsync");
         var changed = await visibility.Posts(viewerId).Where(post => post.Id == postId && post.AuthorId == viewerId)
             .ExecuteUpdateAsync(update => update.SetProperty(post => post.Content, content)
                 .SetProperty(post => post.UpdatedAt, now), cancellationToken);
@@ -27,6 +29,7 @@ internal sealed class EfPostWrites(AppDbContext db, Visibility visibility) : IPo
 
     public async Task DeleteAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostWrites.DeleteAsync");
         var deleted = await visibility.Posts(viewerId).Where(post => post.Id == postId && post.AuthorId == viewerId)
             .ExecuteDeleteAsync(cancellationToken);
         if (deleted == 0)
@@ -35,6 +38,7 @@ internal sealed class EfPostWrites(AppDbContext db, Visibility visibility) : IPo
 
     public async Task PinAsync(Guid viewerId, Guid? postId, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfPostWrites.PinAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // Serialize changes to the one pinned post for this account.
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Users\" WHERE \"Id\" = {viewerId} FOR UPDATE", cancellationToken);

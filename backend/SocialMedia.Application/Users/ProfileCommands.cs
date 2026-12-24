@@ -2,10 +2,15 @@ namespace SocialMedia.Application.Users;
 
 public sealed class ProfileCommands(IUserAccountStore accounts)
 {
-    public async Task<AccountResult> GetMeAsync(Guid id) => (await accounts.GetActiveAsync(id)).Account;
+    public async Task<AccountResult> GetMeAsync(Guid id)
+    {
+        using var layerActivity = LayerActivity.Start("ProfileCommands.GetMeAsync");
+        return (await accounts.GetActiveAsync(id)).Account;
+    }
 
     public async Task<AccountResult> UpdateAsync(Guid id, UpdateProfileInput input)
     {
+        using var layerActivity = LayerActivity.Start("ProfileCommands.UpdateAsync");
         var snapshot = await accounts.GetActiveAsync(id);
         var name = input.DisplayName?.Trim();
         if (name is { Length: 0 })

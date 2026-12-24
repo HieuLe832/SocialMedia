@@ -10,9 +10,15 @@ public interface IAuthenticationStore
 
 public sealed class Authentication(IAuthenticationStore accounts, TimeProvider time)
 {
-    public Task<AccountResult> RegisterAsync(string username, string email, string password, string displayName) =>
-        accounts.RegisterAsync(Guid.NewGuid(), username, email, password, displayName.Trim(), time.GetUtcNow());
+    public Task<AccountResult> RegisterAsync(string username, string email, string password, string displayName)
+    {
+        using var layerActivity = LayerActivity.Start("Authentication.RegisterAsync");
+        return accounts.RegisterAsync(Guid.NewGuid(), username, email, password, displayName.Trim(), time.GetUtcNow());
+    }
 
-    public Task<TokenPair> LoginAsync(string login, string password, CancellationToken cancellationToken) =>
-        accounts.LoginAsync(login.Trim(), password, cancellationToken);
+    public Task<TokenPair> LoginAsync(string login, string password, CancellationToken cancellationToken)
+    {
+        using var layerActivity = LayerActivity.Start("Authentication.LoginAsync");
+        return accounts.LoginAsync(login.Trim(), password, cancellationToken);
+    }
 }

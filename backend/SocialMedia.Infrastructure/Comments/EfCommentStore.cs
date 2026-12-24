@@ -15,6 +15,7 @@ internal sealed class EfCommentStore(AppDbContext db, Visibility visibility, Not
 {
     public async Task<CommentResult> CreateAsync(Guid viewerId, Guid postId, Guid commentId, string content, Guid? parentCommentId, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfCommentStore.CreateAsync");
         var postAuthorId = await visibility.Posts(viewerId).Where(post => post.Id == postId)
             .Select(post => (Guid?)post.AuthorId).SingleOrDefaultAsync(cancellationToken)
             ?? throw new UseCaseException(ErrorKind.NotFound, "Post not found.");
@@ -53,6 +54,7 @@ internal sealed class EfCommentStore(AppDbContext db, Visibility visibility, Not
 
     public async Task<CommentPageResult> ListAsync(Guid viewerId, Guid postId, Guid? parentCommentId, string? cursor, int limit, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfCommentStore.ListAsync");
         await visibility.EnsurePostAsync(viewerId, postId, cancellationToken);
         var visible = visibility.Comments(viewerId).Where(comment => comment.PostId == postId);
         var active = visible.Where(comment => comment.DeletedAt == null);
@@ -86,6 +88,7 @@ internal sealed class EfCommentStore(AppDbContext db, Visibility visibility, Not
 
     public async Task<CommentResult> UpdateAsync(Guid viewerId, Guid commentId, string content, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfCommentStore.UpdateAsync");
         var changed = await visibility.Comments(viewerId)
             .Where(comment => comment.Id == commentId && comment.AuthorId == viewerId && comment.DeletedAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(comment => comment.Content, content)
@@ -97,6 +100,7 @@ internal sealed class EfCommentStore(AppDbContext db, Visibility visibility, Not
 
     public async Task DeleteAsync(Guid viewerId, Guid commentId, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        using var layerActivity = LayerActivity.Start("EfCommentStore.DeleteAsync");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var deleted = await visibility.Comments(viewerId)
             .Where(comment => comment.Id == commentId && comment.AuthorId == viewerId && comment.DeletedAt == null)
