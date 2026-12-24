@@ -20,5 +20,3 @@ public sealed record ChangePasswordRequest(
 public sealed record AuthResponse(string AccessToken, DateTimeOffset AccessTokenExpiresAt, AccountResponse User);
 
 public sealed record SessionResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, bool IsCurrent);
-
-internal sealed record TokenPair(AuthResponse Access, string RefreshToken, DateTimeOffset RefreshExpiresAt);

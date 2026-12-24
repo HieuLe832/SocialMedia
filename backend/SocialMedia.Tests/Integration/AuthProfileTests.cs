@@ -1,7 +1,10 @@
+using SocialMedia.Infrastructure.Identity;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialMedia.Application.Auth;
 using SocialMedia.Api.Features.Auth;
 using SocialMedia.Api.Features.Users;
 
@@ -105,6 +108,29 @@ public sealed class AuthProfileTests : ApiTest
     }
 
     [Fact]
+    public async Task Password_change_rolls_back_if_session_revocation_fails()
+    {
+        var (account, alice, _) = await Register("rollback_alice");
+        await InDb(db => db.Database.ExecuteSqlRawAsync("""
+            CREATE FUNCTION reject_fixture_session_revocation() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW."RevokedAt" IS NOT NULL THEN
+                    RAISE EXCEPTION 'fixture session revocation failure';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER reject_fixture_session_revocation BEFORE UPDATE ON "Sessions"
+            FOR EACH ROW EXECUTE FUNCTION reject_fixture_session_revocation();
+            """));
+        await Expect(alice, "PUT", "/auth/password", 500, new ChangePasswordRequest(Password, "NewPassword123"));
+        await Expect(alice, "GET", "/users/me", 200);
+        Assert.True(await InDb(db => db.Sessions.AnyAsync(session => session.UserId == account.Id && session.RevokedAt == null)));
+        await Expect(Client(), "POST", "/auth/login", 200, new LoginRequest(account.Username, Password));
+        await Expect(Client(), "POST", "/auth/login", 401, new LoginRequest(account.Username, "NewPassword123"));
+    }
+
+    [Fact]
     public async Task Expired_sessions_and_invalid_bearer_tokens_are_rejected_and_current_session_can_be_revoked()
     {
         var (account, alice, _) = await Register("alice");
@@ -124,6 +150,60 @@ public sealed class AuthProfileTests : ApiTest
     }
 
     [Fact]
+    public async Task Session_validator_requires_the_owner_and_strictly_future_expiration()
+    {
+        var (account, _, _) = await Register("validator_alice");
+        var (other, _, _) = await Register("validator_bob");
+        var session = await InDb(db => db.Sessions.SingleAsync(item => item.UserId == account.Id));
+        await using var scope = Services.CreateAsyncScope();
+        var validator = scope.ServiceProvider.GetRequiredService<ISessionValidator>();
+        Assert.True(await validator.IsActiveAsync(account.Id, session.Id, session.ExpiresAt.AddSeconds(-1), default));
+        Assert.False(await validator.IsActiveAsync(other.Id, session.Id, session.ExpiresAt.AddSeconds(-1), default));
+        Assert.False(await validator.IsActiveAsync(account.Id, session.Id, session.ExpiresAt, default));
+    }
+
+    [Fact]
+    public async Task Changing_only_security_stamp_invalidates_existing_access_and_refresh_tokens()
+    {
+        var (account, alice, _) = await Register("stamp_alice");
+        await InDb(async db => await db.Users.Where(user => user.Id == account.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.SecurityStamp, Guid.NewGuid().ToString())));
+        Assert.True(await InDb(db => db.Sessions.AnyAsync(session => session.UserId == account.Id && session.RevokedAt == null && session.ExpiresAt > DateTimeOffset.UtcNow)));
+        await Expect(alice, "GET", "/users/me", 401);
+        using var rejected = await Send(alice, "POST", "/auth/refresh", 401, csrf: true);
+    }
+
+    [Fact]
+    public async Task Logout_revokes_both_sessions_when_cookie_and_bearer_are_different()
+    {
+        var (account, alice, auth) = await Register("logout_alice");
+        var client = Client(cookies: false);
+        using var login = await Send(client, "POST", "/auth/login", 200, new LoginRequest(account.Username, Password));
+        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie")).Split(';')[0].Split('=')[1];
+        using var json = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+        Assert.False(json.RootElement.TryGetProperty("refreshToken", out _));
+        Assert.Equal(account.Id, json.RootElement.GetProperty("user").GetProperty("id").GetGuid());
+        await Expect(Client(), "POST", "/auth/logout", 403);
+        using var emptyLogout = await Send(Client(), "POST", "/auth/logout", 204, csrf: true);
+        Assert.Equal(2, await InDb(db => db.Sessions.CountAsync(session => session.UserId == account.Id && session.RevokedAt == null)));
+        using var logout = await Send(Client(auth.AccessToken, cookies: false), "POST", "/auth/logout", 204, refreshCookie: cookie, csrf: true);
+        Assert.Contains("path=/api/v1/auth", Assert.Single(logout.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
+        Assert.False(await InDb(db => db.Sessions.AnyAsync(session => session.UserId == account.Id && session.RevokedAt == null)));
+        await Expect(alice, "GET", "/users/me", 401);
+    }
+
+    [Fact]
+    public async Task Bearer_only_logout_revokes_just_that_session_without_a_refresh_cookie()
+    {
+        var (account, alice, auth) = await Register("bearer_logout");
+        var other = await Json<AuthResponse>(Client(), "POST", "/auth/login", 200, new LoginRequest(account.Username, Password));
+        using var logout = await Send(Client(auth.AccessToken, cookies: false), "POST", "/auth/logout", 204, csrf: true);
+        await Expect(alice, "GET", "/users/me", 401);
+        await Expect(Client(other.AccessToken), "GET", "/users/me", 200);
+        Assert.Equal(1, await InDb(db => db.Sessions.CountAsync(session => session.UserId == account.Id && session.RevokedAt == null)));
+    }
+
+    [Fact]
     public async Task Profiles_validate_updates_keep_email_private_and_support_search()
     {
         var (account, alice, _) = await Register("alice");
@@ -136,12 +216,35 @@ public sealed class AuthProfileTests : ApiTest
         var profile = await Json<JsonElement>(bob, "GET", $"/users/{account.Id}", 200);
         Assert.Equal("Bio", profile.GetProperty("bio").GetString());
         Assert.False(profile.TryGetProperty("email", out _));
+        var privateAccount = await Json<JsonElement>(alice, "GET", "/users/me", 200);
+        Assert.Equal(account.Email, privateAccount.GetProperty("email").GetString());
+        var rawSearch = await Json<JsonElement>(bob, "GET", "/users?query=SMITH", 200);
+        Assert.False(rawSearch.GetProperty("items")[0].TryGetProperty("email", out _));
+        var suggestions = await Json<JsonElement>(bob, "GET", "/users/suggestions", 200);
+        Assert.False(suggestions.GetProperty("items")[0].GetProperty("user").TryGetProperty("email", out _));
         var found = await Json<PageResponse<ProfileResponse>>(bob, "GET", "/users?query=SMITH&pageSize=1", 200);
         Assert.Equal(account.Id, Assert.Single(found.Items).Id);
         Assert.False(found.HasMore);
         await Expect(bob, "GET", "/users?query=alice&page=0", 400);
         await Expect(bob, "GET", "/users", 400);
         await Expect(bob, "GET", $"/users/{Guid.NewGuid()}", 404);
+    }
+
+    [Fact]
+    public async Task Suggestions_use_id_to_break_equal_scores_across_pages()
+    {
+        var (a, alice, _) = await Register("tie_alice");
+        var (b, _, _) = await Register("tie_bob");
+        var (c, _, _) = await Register("tie_carol");
+        var first = await Json<PageResponse<UserSuggestionResponse>>(alice, "GET", "/users/suggestions?pageSize=1", 200);
+        var next = await Json<PageResponse<UserSuggestionResponse>>(alice, "GET", "/users/suggestions?pageSize=1&page=2", 200);
+        var items = first.Items.Concat(next.Items).ToArray();
+        Assert.Equal(new[] { b.Id, c.Id }.OrderBy(id => id.ToString(), StringComparer.Ordinal), items.Select(item => item.User.Id));
+        Assert.All(items, item => Assert.Equal(0, item.MutualFollowCount));
+        Assert.All(items, item => Assert.Equal(0, item.FollowerCount));
+        Assert.DoesNotContain(items, item => item.User.Id == a.Id);
+        Assert.True(first.HasMore);
+        Assert.False(next.HasMore);
     }
 
     [Fact]

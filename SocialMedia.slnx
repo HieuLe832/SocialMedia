@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/backend/">
+    <Project Path="backend/SocialMedia.Domain/SocialMedia.Domain.csproj" />
+    <Project Path="backend/SocialMedia.Application/SocialMedia.Application.csproj" />
+    <Project Path="backend/SocialMedia.Infrastructure/SocialMedia.Infrastructure.csproj" />
     <Project Path="backend/SocialMedia.Api/SocialMedia.Api.csproj" />
     <Project Path="backend/SocialMedia.Tests/SocialMedia.Tests.csproj" />
   </Folder>

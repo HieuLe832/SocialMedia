@@ -53,8 +53,8 @@ public sealed class ContractTests : ApiTest
         foreach (var path in new[] { "/auth/refresh", "/auth/logout" })
         {
             var parameters = paths.GetProperty(Api + path).GetProperty("post").GetProperty("parameters");
-            var csrf = Assert.Single(parameters.EnumerateArray().Where(parameter =>
-                parameter.GetProperty("name").GetString() == "X-CSRF-Protection"));
+            var csrf = Assert.Single(parameters.EnumerateArray(), parameter =>
+                parameter.GetProperty("name").GetString() == "X-CSRF-Protection");
             Assert.Equal("header", csrf.GetProperty("in").GetString());
             Assert.True(csrf.GetProperty("required").GetBoolean());
             Assert.Equal("string", csrf.GetProperty("schema").GetProperty("type").GetString());
@@ -64,6 +64,20 @@ public sealed class ContractTests : ApiTest
         foreach (var status in new[] { "200", "201" })
             Assert.Equal("#/components/schemas/ConversationResponse", openResponses.GetProperty(status)
                 .GetProperty("content").GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
+    public async Task Migrating_an_existing_database_preserves_data_and_history()
+    {
+        var (account, _, _) = await Register("migration_existing");
+        await InDb(async db =>
+        {
+            var before = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            await db.Database.MigrateAsync();
+            Assert.Equal(before, await db.Database.GetAppliedMigrationsAsync());
+            Assert.True(await db.Users.AnyAsync(user => user.Id == account.Id));
+            Assert.False(db.Database.HasPendingModelChanges());
+        });
     }
 
     [Fact]

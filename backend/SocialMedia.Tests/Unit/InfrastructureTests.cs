@@ -1,6 +1,9 @@
+using SocialMedia.Infrastructure.Identity;
+using SocialMedia.Infrastructure.Persistence;
+using SocialMedia.Domain.SocialGraph;
+using SocialMedia.Application;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
-using SocialMedia.Api.Features.Auth;
 using SocialMedia.Api.Infrastructure;
 
 namespace SocialMedia.Tests.Unit;
@@ -21,9 +24,9 @@ public sealed class InfrastructureTests
     {
         var lower = Guid.Parse("00000001-0000-0000-0000-000000000000");
         var upper = Guid.Parse("10000000-0000-0000-0000-000000000000");
-        Assert.Equal((lower, upper), SocialPairLock.Order(lower, upper));
-        Assert.Equal((lower, upper), SocialPairLock.Order(upper, lower));
-        Assert.Equal((lower, lower), SocialPairLock.Order(lower, lower));
+        Assert.Equal((lower, upper), SocialPair.Order(lower, upper));
+        Assert.Equal((lower, upper), SocialPair.Order(upper, lower));
+        Assert.Equal((lower, lower), SocialPair.Order(lower, lower));
     }
 
     [Theory]
@@ -34,8 +37,8 @@ public sealed class InfrastructureTests
     public void Identity_errors_map_to_http_status(string code, int status)
     {
         var result = IdentityResult.Failed(new IdentityError { Code = code, Description = "test error" });
-        var exception = Assert.Throws<ApiException>(() => IdentityErrors.EnsureSuccess(result));
-        Assert.Equal(status, exception.StatusCode);
+        var exception = Assert.Throws<UseCaseException>(() => IdentityErrors.EnsureSuccess(result));
+        Assert.Equal(status == 409 ? ErrorKind.Conflict : ErrorKind.Validation, exception.Kind);
         Assert.Equal("test error", exception.Message);
     }
 
@@ -56,14 +59,24 @@ public sealed class InfrastructureTests
     [InlineData("9999-12-31T23:59:59.9999999+00:00")]
     public void Timeline_cursor_roundtrips_id_and_utc_ticks(string timestamp)
     {
-        var point = new TimelineCursor(DateTimeOffset.Parse(timestamp), Guid.NewGuid());
-        var encoded = point.Encode();
+        var point = new TimelinePosition(DateTimeOffset.Parse(timestamp), Guid.NewGuid());
+        var encoded = TimelineCursor.Encode(point);
         Assert.Matches("^[A-Za-z0-9_-]{32}$", encoded);
         var decoded = TimelineCursor.Decode(encoded)!.Value;
         Assert.Equal(point.Id, decoded.Id);
         Assert.Equal(point.CreatedAt.UtcTicks, decoded.CreatedAt.UtcTicks);
         Assert.Equal(TimeSpan.Zero, decoded.CreatedAt.Offset);
         Assert.Null(TimelineCursor.Decode(null));
+    }
+
+    [Fact]
+    public void Timeline_cursor_preserves_the_original_wire_format()
+    {
+        const string original = "AAAAAAAAAAAzIhEAVUR3ZoiZqrvM3e7_";
+        var id = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff");
+        Assert.Equal(original, TimelineCursor.Encode(new TimelinePosition(DateTimeOffset.MinValue, id)));
+        Assert.Equal(id, TimelineCursor.Decode(original)!.Value.Id);
+        Assert.Equal(DateTimeOffset.MinValue, TimelineCursor.Decode(original)!.Value.CreatedAt);
     }
 
     [Theory]
@@ -73,6 +86,6 @@ public sealed class InfrastructureTests
     [InlineData("________________________________")]
     public void Timeline_cursor_rejects_invalid_values(string encoded)
     {
-        Assert.Equal(400, Assert.Throws<ApiException>(() => TimelineCursor.Decode(encoded)).StatusCode);
+        Assert.Equal(ErrorKind.Validation, Assert.Throws<UseCaseException>(() => TimelineCursor.Decode(encoded)).Kind);
     }
 }

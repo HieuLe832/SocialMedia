@@ -1,8 +1,11 @@
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using SocialMedia.Api.Features.Comments;
 using SocialMedia.Api.Features.Auth;
 using SocialMedia.Api.Features.Messages;
 using SocialMedia.Api.Features.Moderation;
+using SocialMedia.Application.Auth;
+using Microsoft.Extensions.DependencyInjection;
 using SocialMedia.Api.Features.Notifications;
 using SocialMedia.Api.Features.Posts;
 using SocialMedia.Api.Features.Users;
@@ -11,6 +14,12 @@ namespace SocialMedia.Tests.Integration;
 
 public sealed class SafetyTests : ApiTest
 {
+    private async Task GrantModeratorAsync(string username)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IModeratorProvisioning>().GrantAsync(username);
+    }
+
     [Fact]
     public async Task Blocking_hides_both_directions_removes_follows_and_preserves_private_block_list()
     {
@@ -57,11 +66,74 @@ public sealed class SafetyTests : ApiTest
         Assert.Equal(post.Id, Assert.Single((await Json<BookmarkPageResponse>(alice, "GET", "/users/me/bookmarks", 200)).Items).Post.Id);
     }
 
+    [Fact]
+    public async Task Concurrent_follow_and_block_never_leave_a_follow_across_the_block()
+    {
+        var (a, alice, _) = await Register("race_alice");
+        var (b, bob, _) = await Register("race_bob");
+        await Expect(bob, "PUT", $"/users/{a.Id}/follow", 204);
+        var requests = await Task.WhenAll(alice.PutAsync(Api + $"/users/{b.Id}/follow", null), bob.PutAsync(Api + $"/users/{a.Id}/block", null));
+        try
+        {
+            Assert.Contains((int)requests[0].StatusCode, new[] { 204, 404 });
+            Assert.Equal(204, (int)requests[1].StatusCode);
+            Assert.True(await InDb(db => db.Blocks.AnyAsync(block => block.BlockerId == b.Id && block.BlockedId == a.Id)));
+            Assert.Empty(await InDb(db => db.Follows.ToListAsync()));
+        }
+        finally
+        {
+            foreach (var request in requests) request.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_report_creation_and_resolution_each_have_one_winner()
+    {
+        var (_, alice, _) = await Register("race_reporter");
+        var (_, bob, _) = await Register("race_author");
+        var moderator = await Moderator();
+        await Register("moderator2");
+        await GrantModeratorAsync("moderator2");
+        var auth = await Json<AuthResponse>(Client(), "POST", "/auth/login", 200, new LoginRequest("moderator2", Password));
+        var otherModerator = Client(auth.AccessToken);
+        var post = await Post(bob);
+        var request = new CreateReportRequest("Post", post.Id, "concurrent reason");
+        var creates = await Task.WhenAll(alice.PostAsJsonAsync(Api + "/reports", request), alice.PostAsJsonAsync(Api + "/reports", request));
+        Guid reportId;
+        try
+        {
+            Assert.Equal(new[] { 201, 409 }, creates.Select(response => (int)response.StatusCode).Order());
+            reportId = (await creates.Single(response => response.IsSuccessStatusCode).Content.ReadFromJsonAsync<ReportResponse>())!.Id;
+        }
+        finally
+        {
+            foreach (var response in creates) response.Dispose();
+        }
+        var body = new ResolveReportRequest(" HIDE ", "concurrent resolution");
+        var path = Api + $"/moderation/reports/{reportId}";
+        var resolves = await Task.WhenAll(moderator.PatchAsJsonAsync(path, body), otherModerator.PatchAsJsonAsync(path, body));
+        try
+        {
+            Assert.Equal(new[] { 200, 409 }, resolves.Select(response => (int)response.StatusCode).Order());
+            var report = (await resolves.Single(response => response.IsSuccessStatusCode).Content.ReadFromJsonAsync<ReportResponse>())!;
+            Assert.Equal("Resolved", report.Status);
+            Assert.Equal("hide", report.Decision);
+            Assert.NotNull(report.ResolvedById);
+            Assert.Equal(report.ResolvedById, (await InDb(db => db.Reports.SingleAsync())).ResolvedById);
+            Assert.True(await InDb(db => db.Posts.Where(item => item.Id == post.Id).Select(item => item.IsHidden).SingleAsync()));
+            await Expect(alice, "GET", $"/posts/{post.Id}", 404);
+        }
+        finally
+        {
+            foreach (var response in resolves) response.Dispose();
+        }
+    }
+
     private async Task<HttpClient> Moderator()
     {
         var (_, regular, _) = await Register("moderator");
-        await ModeratorProvisioning.GrantAsync(Services, "moderator");
-        await ModeratorProvisioning.GrantAsync(Services, "moderator");
+        await GrantModeratorAsync("moderator");
+        await GrantModeratorAsync("moderator");
         await Expect(regular, "GET", "/moderation/reports", 403);
         var auth = await Json<AuthResponse>(Client(), "POST", "/auth/login", 200, new LoginRequest("moderator", Password));
         return Client(auth.AccessToken);

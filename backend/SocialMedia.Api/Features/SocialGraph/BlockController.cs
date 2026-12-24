@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SocialMedia.Application.SocialGraph;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SocialMedia.Api.Features.Users;
@@ -10,7 +11,7 @@ namespace SocialMedia.Api.Features.SocialGraph;
 [Authorize]
 [Route("api/v1/users")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-public sealed class BlockController(BlockService blocks) : ControllerBase
+public sealed class BlockController(IBlockStore blocks, RelationCommands commands) : ControllerBase
 {
     [HttpPut("{id:guid}/block")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -18,7 +19,7 @@ public sealed class BlockController(BlockService blocks) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Block(Guid id, CancellationToken cancellationToken)
     {
-        await blocks.BlockAsync(User.UserId(), id, cancellationToken);
+        await commands.BlockAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -27,7 +28,7 @@ public sealed class BlockController(BlockService blocks) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Unblock(Guid id, CancellationToken cancellationToken)
     {
-        await blocks.UnblockAsync(User.UserId(), id, cancellationToken);
+        await commands.UnblockAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -38,5 +39,5 @@ public sealed class BlockController(BlockService blocks) : ControllerBase
         [FromQuery, Range(1, 10000)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await blocks.ListAsync(User.UserId(), page, pageSize, cancellationToken));
+        Ok((await blocks.ListAsync(User.UserId(), page, pageSize, cancellationToken)).ToResponse(item => item.ToResponse()));
 }

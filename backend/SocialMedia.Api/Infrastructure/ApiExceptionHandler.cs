@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using SocialMedia.Application;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SocialMedia.Api.Infrastructure;
@@ -8,17 +9,31 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems) : IExce
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not ApiException error)
+        var status = exception switch
+        {
+            ApiException error => error.StatusCode,
+            UseCaseException error => error.Kind switch
+            {
+                ErrorKind.Validation => 400,
+                ErrorKind.Unauthorized => 401,
+                ErrorKind.Forbidden => 403,
+                ErrorKind.NotFound => 404,
+                ErrorKind.Conflict => 409,
+                ErrorKind.Locked => 429,
+                _ => 0
+            },
+            _ => 0
+        };
+        if (status == 0)
             return false;
-
-        httpContext.Response.StatusCode = error.StatusCode;
+        httpContext.Response.StatusCode = status;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             ProblemDetails = new ProblemDetails
             {
-                Status = error.StatusCode,
-                Title = error.Message
+                Status = status,
+                Title = exception.Message
             }
         });
     }

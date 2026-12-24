@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SocialMedia.Api.Data;
@@ -23,6 +24,7 @@ public abstract class ApiTest : IAsyncLifetime
     private WebApplicationFactory<Program>? factory;
     private readonly List<HttpClient> clients = [];
     protected IServiceProvider Services => factory!.Services;
+    protected virtual DbCommandInterceptor? CommandInterceptor => null;
 
     public async Task InitializeAsync()
     {
@@ -48,6 +50,8 @@ public abstract class ApiTest : IAsyncLifetime
                 builder.UseSetting("ConnectionStrings:DefaultConnection", testConnection.ConnectionString);
                 builder.UseSetting("Auth:SigningKey", "integration-test-only-signing-key-0123456789abcdef");
                 builder.UseSetting("Logging:LogLevel:Default", "Warning");
+                if (CommandInterceptor is { } interceptor)
+                    builder.ConfigureServices(services => services.AddDbContext<AppDbContext>(options => options.AddInterceptors(interceptor)));
             });
             Assert.Equal(contentRoot, Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath);
             await InDb(async db =>

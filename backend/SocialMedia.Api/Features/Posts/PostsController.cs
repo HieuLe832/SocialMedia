@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SocialMedia.Application.Posts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SocialMedia.Api.Features.Users;
@@ -10,22 +11,22 @@ namespace SocialMedia.Api.Features.Posts;
 [Authorize]
 [Route("api/v1/posts")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-public sealed class PostsController(PostService posts) : ControllerBase
+public sealed class PostsController(IPostQueries queries, PostCommands commands, IPostWrites writes, IPostLikes likes, IPostBookmarks bookmarks) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<PostResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PostResponse>> Create(WritePostRequest request, CancellationToken cancellationToken)
     {
-        var post = await posts.CreateAsync(User.UserId(), request, cancellationToken);
-        return CreatedAtAction(nameof(Get), new { id = post.Id }, post);
+        var post = await commands.CreateAsync(User.UserId(), request.Content, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id = post.Id }, post.ToResponse());
     }
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<PostResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PostResponse>> Get(Guid id, CancellationToken cancellationToken) =>
-        Ok(await posts.GetAsync(User.UserId(), id, cancellationToken));
+        Ok((await queries.GetAsync(User.UserId(), id, cancellationToken)).ToResponse());
 
     [HttpPatch("{id:guid}")]
     [ProducesResponseType<PostResponse>(StatusCodes.Status200OK)]
@@ -33,7 +34,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PostResponse>> Update(Guid id, WritePostRequest request, CancellationToken cancellationToken) =>
-        Ok(await posts.UpdateAsync(User.UserId(), id, request, cancellationToken));
+        Ok((await commands.UpdateAsync(User.UserId(), id, request.Content, cancellationToken)).ToResponse());
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -41,7 +42,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        await posts.DeleteAsync(User.UserId(), id, cancellationToken);
+        await writes.DeleteAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -52,7 +53,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
         [FromQuery] string? cursor,
         [FromQuery, Range(1, 100)] int limit = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await posts.FeedAsync(User.UserId(), cursor, limit, cancellationToken));
+        Ok((await queries.FeedAsync(User.UserId(), cursor, limit, cancellationToken)).ToResponse());
 
     [HttpGet("/api/v1/users/{id:guid}/posts")]
     [ProducesResponseType<PostPageResponse>(StatusCodes.Status200OK)]
@@ -63,7 +64,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
         [FromQuery] string? cursor,
         [FromQuery, Range(1, 100)] int limit = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await posts.UserPostsAsync(User.UserId(), id, cursor, limit, cancellationToken));
+        Ok((await queries.UserPostsAsync(User.UserId(), id, cursor, limit, cancellationToken)).ToResponse());
 
     [HttpGet("search")]
     [ProducesResponseType<PostPageResponse>(StatusCodes.Status200OK)]
@@ -71,7 +72,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     public async Task<ActionResult<PostPageResponse>> Search(
         [FromQuery, Required, StringLength(100)] string query, [FromQuery] string? cursor,
         [FromQuery, Range(1, 100)] int limit = 20, CancellationToken cancellationToken = default) =>
-        Ok(await posts.SearchAsync(User.UserId(), query, cursor, limit, cancellationToken));
+        Ok((await queries.SearchAsync(User.UserId(), query, cursor, limit, cancellationToken)).ToResponse());
 
     [HttpPut("/api/v1/users/me/pinned-post")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -79,7 +80,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Pin(PinPostRequest request, CancellationToken cancellationToken)
     {
-        await posts.PinAsync(User.UserId(), request.PostId, cancellationToken);
+        await writes.PinAsync(User.UserId(), request.PostId, cancellationToken);
         return NoContent();
     }
 
@@ -88,7 +89,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Like(Guid id, CancellationToken cancellationToken)
     {
-        await posts.LikeAsync(User.UserId(), id, cancellationToken);
+        await likes.LikeAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -97,7 +98,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Unlike(Guid id, CancellationToken cancellationToken)
     {
-        await posts.UnlikeAsync(User.UserId(), id, cancellationToken);
+        await likes.UnlikeAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -109,14 +110,14 @@ public sealed class PostsController(PostService posts) : ControllerBase
         [FromQuery, Range(1, 10000)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await posts.LikesAsync(User.UserId(), id, page, pageSize, cancellationToken));
+        Ok((await likes.LikesAsync(User.UserId(), id, page, pageSize, cancellationToken)).ToResponse(item => item.ToResponse()));
 
     [HttpPut("{id:guid}/bookmark")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Bookmark(Guid id, CancellationToken cancellationToken)
     {
-        await posts.BookmarkAsync(User.UserId(), id, cancellationToken);
+        await bookmarks.BookmarkAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -124,7 +125,7 @@ public sealed class PostsController(PostService posts) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RemoveBookmark(Guid id, CancellationToken cancellationToken)
     {
-        await posts.RemoveBookmarkAsync(User.UserId(), id, cancellationToken);
+        await bookmarks.RemoveBookmarkAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -135,5 +136,5 @@ public sealed class PostsController(PostService posts) : ControllerBase
         [FromQuery] string? cursor,
         [FromQuery, Range(1, 100)] int limit = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await posts.BookmarksAsync(User.UserId(), cursor, limit, cancellationToken));
+        Ok((await bookmarks.BookmarksAsync(User.UserId(), cursor, limit, cancellationToken)).ToResponse());
 }

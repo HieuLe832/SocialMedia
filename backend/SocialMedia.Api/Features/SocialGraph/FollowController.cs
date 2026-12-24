@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SocialMedia.Application.SocialGraph;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SocialMedia.Api.Features.Users;
@@ -10,7 +11,7 @@ namespace SocialMedia.Api.Features.SocialGraph;
 [Authorize]
 [Route("api/v1/users/{id:guid}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-public sealed class FollowController(FollowService follows) : ControllerBase
+public sealed class FollowController(IFollowStore follows, RelationCommands commands) : ControllerBase
 {
     [HttpPut("follow")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -18,7 +19,7 @@ public sealed class FollowController(FollowService follows) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Follow(Guid id, CancellationToken cancellationToken)
     {
-        await follows.FollowAsync(User.UserId(), id, cancellationToken);
+        await commands.FollowAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -27,7 +28,7 @@ public sealed class FollowController(FollowService follows) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Unfollow(Guid id, CancellationToken cancellationToken)
     {
-        await follows.UnfollowAsync(User.UserId(), id, cancellationToken);
+        await commands.UnfollowAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
@@ -39,7 +40,7 @@ public sealed class FollowController(FollowService follows) : ControllerBase
         [FromQuery, Range(1, 10000)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await follows.FollowersAsync(User.UserId(), id, page, pageSize, cancellationToken));
+        Ok((await follows.FollowersAsync(User.UserId(), id, page, pageSize, cancellationToken)).ToResponse(item => item.ToResponse()));
 
     [HttpGet("following")]
     [ProducesResponseType<PageResponse<UserSummaryResponse>>(StatusCodes.Status200OK)]
@@ -49,5 +50,5 @@ public sealed class FollowController(FollowService follows) : ControllerBase
         [FromQuery, Range(1, 10000)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await follows.FollowingAsync(User.UserId(), id, page, pageSize, cancellationToken));
+        Ok((await follows.FollowingAsync(User.UserId(), id, page, pageSize, cancellationToken)).ToResponse(item => item.ToResponse()));
 }

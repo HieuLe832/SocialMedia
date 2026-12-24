@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using SocialMedia.Application.Auth;
 using Microsoft.AspNetCore.Mvc;
 using SocialMedia.Api.Features.Users;
 using SocialMedia.Api.Infrastructure;
@@ -8,7 +9,7 @@ namespace SocialMedia.Api.Features.Auth;
 [ApiController]
 [Route("api/v1/auth")]
 [Authorize]
-public sealed class AuthController(AuthService auth, IWebHostEnvironment environment) : ControllerBase
+public sealed class AuthController(Authentication auth, SessionCommands sessionCommands, ISessionLifecycle sessions, IWebHostEnvironment environment) : ControllerBase
 {
     private const string RefreshCookie = "socialmedia_refresh";
 
@@ -19,8 +20,8 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AccountResponse>> Register(RegisterRequest request)
     {
-        var account = await auth.RegisterAsync(request);
-        return Created($"/api/v1/users/{account.Id}", account);
+        var account = await auth.RegisterAsync(request.Username, request.Email, request.Password, request.DisplayName);
+        return Created($"/api/v1/users/{account.Id}", account.ToResponse());
     }
 
     [AllowAnonymous]
@@ -31,9 +32,9 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var pair = await auth.LoginAsync(request, cancellationToken);
+        var pair = await auth.LoginAsync(request.Login, request.Password, cancellationToken);
         SetRefreshCookie(pair);
-        return Ok(pair.Access);
+        return Ok(pair.Access.ToResponse());
     }
 
     [AllowAnonymous]
@@ -44,9 +45,9 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken cancellationToken)
     {
         RequireCsrfHeader();
-        var pair = await auth.RefreshAsync(Request.Cookies[RefreshCookie], cancellationToken);
+        var pair = await sessionCommands.RefreshAsync(Request.Cookies[RefreshCookie], cancellationToken);
         SetRefreshCookie(pair);
-        return Ok(pair.Access);
+        return Ok(pair.Access.ToResponse());
     }
 
     [AllowAnonymous]
@@ -57,7 +58,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     {
         RequireCsrfHeader();
         Guid? sessionId = User.Identity?.IsAuthenticated == true ? User.SessionId() : null;
-        await auth.LogoutAsync(Request.Cookies[RefreshCookie], sessionId, cancellationToken);
+        await sessionCommands.LogoutAsync(Request.Cookies[RefreshCookie], sessionId, cancellationToken);
         ClearRefreshCookie();
         return NoContent();
     }
@@ -66,7 +67,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     [ProducesResponseType<IReadOnlyList<SessionResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<SessionResponse>>> ListSessions(CancellationToken cancellationToken) =>
-        Ok(await auth.ListSessionsAsync(User.UserId(), User.SessionId(), cancellationToken));
+        Ok((await sessions.ListSessionsAsync(User.UserId(), User.SessionId(), cancellationToken)).Select(item => item.ToResponse()).ToArray());
 
     [HttpDelete("sessions/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -74,7 +75,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RevokeSession(Guid id, CancellationToken cancellationToken)
     {
-        await auth.RevokeSessionAsync(User.UserId(), id, cancellationToken);
+        await sessions.RevokeSessionAsync(User.UserId(), id, cancellationToken);
         if (id == User.SessionId())
             ClearRefreshCookie();
         return NoContent();
@@ -87,7 +88,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment environ
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
-        await auth.ChangePasswordAsync(User.UserId(), request, cancellationToken);
+        await sessions.ChangePasswordAsync(User.UserId(), request.CurrentPassword, request.NewPassword, cancellationToken);
         ClearRefreshCookie();
         return NoContent();
     }

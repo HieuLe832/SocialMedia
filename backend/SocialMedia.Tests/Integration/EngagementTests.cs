@@ -139,6 +139,29 @@ public sealed class EngagementTests : ApiTest
     }
 
     [Fact]
+    public async Task Notification_cursor_handles_equal_timestamps_and_counts_before_paging()
+    {
+        var (recipient, alice, _) = await Register("inbox_alice");
+        var (_, bob, _) = await Register("inbox_bob");
+        var post = await Post(alice);
+        await Expect(bob, "PUT", $"/users/{recipient.Id}/follow", 204);
+        await Expect(bob, "PUT", $"/posts/{post.Id}/like", 204);
+        await InDb(db => db.Notifications.ExecuteUpdateAsync(update => update.SetProperty(item => item.CreatedAt, DateTimeOffset.UnixEpoch)));
+        var ids = await InDb(db => db.Notifications.OrderByDescending(item => item.Id).Select(item => item.Id).ToArrayAsync());
+        var first = await Json<NotificationPageResponse>(alice, "GET", "/notifications?limit=1", 200);
+        Assert.Equal(ids[0], Assert.Single(first.Items).Id);
+        Assert.Equal(2, first.UnreadCount);
+        var second = await Json<NotificationPageResponse>(alice, "GET", $"/notifications?limit=1&cursor={first.NextCursor}", 200);
+        Assert.Equal(ids[1], Assert.Single(second.Items).Id);
+        Assert.Equal(2, second.UnreadCount);
+        Assert.Null(second.NextCursor);
+        await Expect(alice, "POST", "/notifications/read-all", 204);
+        var timestamps = await InDb(db => db.Notifications.OrderBy(item => item.Id).Select(item => item.ReadAt).ToArrayAsync());
+        await Expect(alice, "POST", "/notifications/read-all", 204);
+        Assert.Equal(timestamps, await InDb(db => db.Notifications.OrderBy(item => item.Id).Select(item => item.ReadAt).ToArrayAsync()));
+    }
+
+    [Fact]
     public async Task Notification_service_errors_and_binding_errors_keep_their_raw_problem_details_shape()
     {
         var (a, alice, _) = await Register("alice");

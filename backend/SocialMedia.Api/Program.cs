@@ -1,21 +1,13 @@
 using System.Text;
+using SocialMedia.Application.Auth;
+using SocialMedia.Application.Users;
+using SocialMedia.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using SocialMedia.Api.Data;
-using SocialMedia.Api.Domain;
-using SocialMedia.Api.Features.Auth;
-using SocialMedia.Api.Features.Comments;
-using SocialMedia.Api.Features.Notifications;
-using SocialMedia.Api.Features.Moderation;
-using SocialMedia.Api.Features.Messages;
-using SocialMedia.Api.Features.Posts;
-using SocialMedia.Api.Features.SocialGraph;
-using SocialMedia.Api.Features.Users;
+using SocialMedia.Infrastructure.Identity;
 using SocialMedia.Api.Infrastructure;
 
 var moderatorCommand = args.Length == 2 && args[0] == "grant-moderator";
@@ -31,24 +23,9 @@ if (auth.AccessTokenMinutes <= 0 || auth.RefreshTokenDays <= 0)
 
 builder.Services.Configure<AuthOptions>(authSection);
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+var avatarDirectory = Path.Combine(builder.Environment.ContentRootPath, "uploads", "avatars");
+builder.Services.AddSocialMediaInfrastructure(connectionString, avatarDirectory);
 
-builder.Services.AddIdentityCore<AppUser>(options =>
-    {
-        options.User.RequireUniqueEmail = true;
-        options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-";
-        options.Password.RequiredLength = 8;
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Lockout.AllowedForNewUsers = true;
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-    })
-    .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<AppDbContext>()
-    .AddSignInManager();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -79,12 +56,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
 
-                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var sessions = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
                 var time = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
-                var now = time.GetUtcNow();
-                var active = await db.Sessions.AnyAsync(session => session.Id == sessionId && session.UserId == userId
-                    && session.RevokedAt == null && session.ExpiresAt > now && session.User.IsActive
-                    && session.SecurityStamp == session.User.SecurityStamp, context.HttpContext.RequestAborted);
+                var active = await sessions.IsActiveAsync(userId, sessionId, time.GetUtcNow(), context.HttpContext.RequestAborted);
                 if (!active)
                     context.Fail("The session is no longer active.");
             }
@@ -92,20 +66,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<TokenService>();
-builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<PostService>();
-builder.Services.AddScoped<Visibility>();
-builder.Services.AddScoped<NotificationWriter>();
-builder.Services.AddScoped<CommentService>();
-builder.Services.AddScoped<FollowService>();
-builder.Services.AddScoped<SocialPairLock>();
-builder.Services.AddScoped<BlockService>();
-builder.Services.AddScoped<NotificationService>();
-builder.Services.AddScoped<ModerationService>();
-builder.Services.AddScoped<ConversationService>();
-builder.Services.AddSingleton<AvatarStorage>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -157,7 +117,8 @@ builder.Services.AddOpenApi(options =>
 var app = builder.Build();
 if (moderatorCommand)
 {
-    await ModeratorProvisioning.GrantAsync(app.Services, args[1]);
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<IModeratorProvisioning>().GrantAsync(args[1]);
     Console.WriteLine("Moderator role granted.");
     return;
 }
@@ -169,12 +130,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "SocialMedia API v1"));
 }
 
-var avatarDirectory = AvatarStorage.DirectoryPath(app.Environment);
 Directory.CreateDirectory(avatarDirectory);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(avatarDirectory),
-    RequestPath = AvatarStorage.UrlPrefix.TrimEnd('/'),
+    RequestPath = AvatarCommands.UrlPrefix.TrimEnd('/'),
     OnPrepareResponse = context => context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
 });
 

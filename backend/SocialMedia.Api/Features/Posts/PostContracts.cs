@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
-using SocialMedia.Api.Domain;
+using SocialMedia.Application.Posts;
 
 namespace SocialMedia.Api.Features.Posts;
 
-public sealed record WritePostRequest([Required, StringLength(Post.MaxContentLength)] string Content);
+public sealed record WritePostRequest([Required, StringLength(PostCommands.MaxContentLength)] string Content);
 
 public sealed record PostAuthorResponse(Guid Id, string Username, string DisplayName, string? AvatarUrl);
 

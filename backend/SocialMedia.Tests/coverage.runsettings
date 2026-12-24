@@ -4,8 +4,8 @@
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <Include>[SocialMedia.Api]*</Include>
-          <Exclude>[SocialMedia.Api]SocialMedia.Api.Data.Migrations.*,[SocialMedia.Api]Microsoft.AspNetCore.OpenApi.Generated.*,[SocialMedia.Api]System.Runtime.CompilerServices.*</Exclude>
+          <Include>[SocialMedia.Api]*,[SocialMedia.Domain]*,[SocialMedia.Application]*,[SocialMedia.Infrastructure]*</Include>
+          <Exclude>[SocialMedia.Infrastructure]SocialMedia.Api.Data.Migrations.*,[SocialMedia.Api]Microsoft.AspNetCore.OpenApi.Generated.*,[SocialMedia.Api]System.Runtime.CompilerServices.*</Exclude>
         </Configuration>
       </DataCollector>
     </DataCollectors>

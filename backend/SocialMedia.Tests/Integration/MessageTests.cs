@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SocialMedia.Api.Features.Messages;
 
@@ -12,6 +13,7 @@ public sealed class MessageTests : ApiTest
         var (a, alice, _) = await Register("alice");
         var (b, bob, _) = await Register("bob");
         await Expect(alice, "POST", "/conversations", 400, new OpenConversationRequest(a.Id));
+        await Expect(alice, "POST", "/conversations", 400, new OpenConversationRequest(Guid.Empty));
         await Expect(alice, "POST", "/conversations", 404, new OpenConversationRequest(Guid.NewGuid()));
         var results = await Task.WhenAll(alice.PostAsJsonAsync(Api + "/conversations", new OpenConversationRequest(b.Id)),
             bob.PostAsJsonAsync(Api + "/conversations", new OpenConversationRequest(a.Id)));
@@ -21,6 +23,7 @@ public sealed class MessageTests : ApiTest
             var first = (await results[0].Content.ReadFromJsonAsync<ConversationResponse>())!;
             var second = (await results[1].Content.ReadFromJsonAsync<ConversationResponse>())!;
             Assert.Equal(first.Id, second.Id);
+            Assert.EndsWith($"/api/v1/conversations/{first.Id}/messages", results.Single(result => (int)result.StatusCode == 201).Headers.Location!.ToString());
             Assert.Equal(b.Id, first.OtherUser.Id);
             Assert.Equal(a.Id, second.OtherUser.Id);
             Assert.Equal(1, await InDb(db => db.Conversations.CountAsync()));
@@ -56,6 +59,10 @@ public sealed class MessageTests : ApiTest
         var page2 = await Json<MessagePageResponse>(alice, "GET", path + $"/messages?limit=2&before={page1.NextBefore}", 200);
         Assert.Equal(new[] { last.Id, own.Id, first.Id }, page1.Items.Concat(page2.Items).Select(message => message.Id));
         Assert.Null(page2.NextBefore);
+        var raw = await Json<JsonElement>(alice, "GET", path + "/messages?limit=1", 200);
+        Assert.Equal(JsonValueKind.Number, raw.GetProperty("nextBefore").ValueKind);
+        Assert.Equal(last.Sequence, raw.GetProperty("nextBefore").GetInt64());
+        Assert.Equal(last.Id, raw.GetProperty("items")[0].GetProperty("id").GetGuid());
         var conversations = await Json<ConversationPageResponse>(alice, "GET", "/conversations?limit=1", 200);
         Assert.Equal(ac.Id, Assert.Single(conversations.Items).Id);
         var next = await Json<ConversationPageResponse>(alice, "GET", $"/conversations?limit=1&cursor={conversations.NextCursor}", 200);

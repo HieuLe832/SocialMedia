@@ -5,6 +5,7 @@ set -euo pipefail
 frontend_dir="$(cd "$(dirname "$0")/.." && pwd)"
 repo_dir="$(cd "$frontend_dir/.." && pwd)"
 project="$repo_dir/backend/SocialMedia.Api/SocialMedia.Api.csproj"
+migration_project="$repo_dir/backend/SocialMedia.Infrastructure/SocialMedia.Infrastructure.csproj"
 scratch="$(mktemp -d)"
 test_database="socialmedia_test_e2e_$(node -p "require('node:crypto').randomBytes(12).toString('hex')")"
 # Npgsql uses the final value when an option appears multiple times.
@@ -22,7 +23,7 @@ cleanup() {
     wait "$api_pid" 2>/dev/null || true
   fi
   if [[ "$migration_attempted" == true ]]; then
-    if ! (cd "$repo_dir" && dotnet ef database drop --force --no-build --project "$project"); then
+    if ! (cd "$repo_dir" && dotnet ef database drop --force --no-build --project "$migration_project" --startup-project "$project"); then
       result=1
     fi
   fi
@@ -38,7 +39,7 @@ cd "$repo_dir"
 dotnet tool restore
 dotnet build "$project" --no-restore
 migration_attempted=true
-dotnet ef database update --no-build --project "$project"
+dotnet ef database update --no-build --project "$migration_project" --startup-project "$project"
 cp "$repo_dir/backend/SocialMedia.Api/appsettings.json" "$scratch/"
 dotnet "$repo_dir/backend/SocialMedia.Api/bin/Debug/net10.0/SocialMedia.Api.dll" --urls http://127.0.0.1:5087 --contentRoot "$scratch" >"$scratch/api.log" 2>&1 &
 api_pid=$!
