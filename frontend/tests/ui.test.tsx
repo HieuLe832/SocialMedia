@@ -76,6 +76,33 @@ it("redirects guests to login and supports navigation to registration", async ()
   ).toBeTruthy();
 });
 
+it("opens the system map from login and explores its architecture and request flows", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/login");
+  fireEvent.click(await screen.findByRole("link", { name: "Kiến trúc hệ thống" }));
+  expect(screen.getByRole("heading", { name: "Kiến trúc hệ thống" })).toBeTruthy();
+  expect(screen.getByText("PostgreSQL 17")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Clean Architecture" }));
+  fireEvent.click(screen.getByRole("button", { name: /Infrastructure/ }));
+  expect(screen.getByText("ServiceRegistration.cs")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Luồng request" }));
+  expect(screen.getByText("GET /api/v1/feed")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Kiểm duyệt" }));
+  expect(screen.getByText("PATCH /api/v1/moderation/reports/{id}")).toBeTruthy();
+  expect(screen.getByText("ReportDecisionPolicy")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Đăng bài" }));
+  expect(screen.getByText("POST /api/v1/posts")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
+  expect(screen.getByText("POST /api/v1/auth/login")).toBeTruthy();
+});
+
+it("keeps the system map available even if the API cannot restore a session", async () => {
+  vi.spyOn(api, "refresh").mockRejectedValue(new Error("API unavailable"));
+  renderApp("/system");
+  expect(await screen.findByRole("heading", { name: "Kiến trúc hệ thống" })).toBeTruthy();
+  expect(screen.getByText("PostgreSQL 17")).toBeTruthy();
+});
+
 it("renders feed, publishes a post and updates the like state through the API", async () => {
   api.setSession(login);
   let items = [post];

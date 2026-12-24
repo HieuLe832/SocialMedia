@@ -14,6 +14,43 @@ async function register(page: Page, username: string, name: string) {
   await expect(page.getByRole("heading", { name: "Bảng tin" })).toBeVisible();
 }
 
+test("system map is accessible without signing in and supports mobile exploration", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
+  await expect(page).toHaveURL(/\/system$/);
+  await expect(page.getByText("PostgreSQL 17")).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("system-overview.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Clean Architecture" }).click();
+  await page.getByRole("button", { name: /Infrastructure/ }).click();
+  await expect(page.getByText("ServiceRegistration.cs")).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("system-architecture.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Luồng request" }).click();
+  await page.getByRole("button", { name: "Kiểm duyệt" }).click();
+  await expect(page.getByText("ReportDecisionPolicy")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Kiến trúc hệ thống" })).toBeVisible();
+  const hasOverflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  expect(await hasOverflow()).toBe(false);
+  await page.screenshot({
+    path: testInfo.outputPath("system-mobile.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Clean Architecture" }).click();
+  expect(await hasOverflow()).toBe(false);
+  await page.getByRole("button", { name: "Luồng request" }).click();
+  await page.getByRole("button", { name: "Kiểm duyệt" }).click();
+  expect(await hasOverflow()).toBe(false);
+});
+
 test("desktop layout fills the available width on profile and messages pages", async ({
   page,
 }, testInfo) => {

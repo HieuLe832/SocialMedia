@@ -13,6 +13,7 @@ import {
   Shield,
   Monitor,
   LogOut,
+  Network,
 } from "lucide-react";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
@@ -206,6 +207,9 @@ export function Settings() {
             <Shield size={18} /> Hàng đợi kiểm duyệt
           </Link>
         )}
+        <Link to="/system" className="btn secondary">
+          <Network size={18} /> Kiến trúc hệ thống
+        </Link>
         <button
           className="btn secondary danger-text"
           disabled={logout.isPending}

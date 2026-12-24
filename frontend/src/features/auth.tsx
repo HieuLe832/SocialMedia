@@ -165,6 +165,9 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               {register ? "Đăng nhập" : "Đăng ký"}
             </Link>
           </p>
+          <Link className="system-entry" to="/system">
+            Kiến trúc hệ thống
+          </Link>
         </div>
       </section>
     </main>
