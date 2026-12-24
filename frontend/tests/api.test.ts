@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiClient, ApiError } from "../src/api/client";
+
+const account = {
+  id: "me",
+  username: "me",
+  displayName: "Me",
+  email: "me@example.com",
+  bio: "",
+  avatarUrl: null,
+  createdAt: "",
+};
+const auth = (accessToken: string) => ({
+  accessToken,
+  accessTokenExpiresAt: "2099-01-01",
+  user: account,
+});
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status });
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("API session", () => {
+  it("uses a single cookie refresh for simultaneous unauthorized requests", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/login")) return json(auth("old"));
+      if (url.endsWith("/refresh")) {
+        expect(new Headers(init?.headers).get("X-CSRF-Protection")).toBe("1");
+        expect(init?.credentials).toBe("include");
+        return json(auth("new"));
+      }
+      return new Headers(init?.headers).get("Authorization") === "Bearer new"
+        ? json({ ok: true })
+        : json({}, 401);
+    });
+    const client = new ApiClient(fetch);
+    await client.login({ login: "me", password: "Password1" });
+    expect(
+      await Promise.all([client.get("/feed"), client.get("/notifications")]),
+    ).toEqual([{ ok: true }, { ok: true }]);
+    expect(
+      fetch.mock.calls.filter(([url]) => url.endsWith("/refresh")),
+    ).toHaveLength(1);
+  });
+
+  it("does not refresh on a login failure and surfaces validation messages", async () => {
+    const fetch = vi.fn(async () =>
+      json({ errors: { Password: ["Password is invalid."] } }, 401),
+    );
+    const client = new ApiClient(fetch);
+    await expect(
+      client.login({ login: "me", password: "invalid" }),
+    ).rejects.toMatchObject({ status: 401, message: "Password is invalid." });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the in-memory session when refresh is rejected", async () => {
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith("/login") ? json(auth("old")) : json({}, 401),
+    );
+    const client = new ApiClient(fetch);
+    await client.login({ login: "me", password: "Password1" });
+    await expect(client.get("/feed")).rejects.toBeInstanceOf(ApiError);
+    expect(client.session).toBeNull();
+  });
+
+  it("handles empty responses and does not add JSON headers to avatar data", async () => {
+    const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+      return new Response(null, { status: 204 });
+    });
+    const client = new ApiClient(fetch);
+    await expect(
+      client.request("/users/me/avatar", {
+        method: "PUT",
+        body: new FormData(),
+      }),
+    ).resolves.toBeUndefined();
+  });
+});
+
+it("ignores a late profile response from a previous account", () => {
+  const client = new ApiClient();
+  const other = { ...account, id: "other", username: "other" };
+  client.setSession({ ...auth("other"), user: other });
+  client.updateAccount({ ...account, displayName: "Updated previous account" });
+  expect(client.session?.user).toEqual(other);
+});

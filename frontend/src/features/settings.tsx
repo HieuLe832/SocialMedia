@@ -1,0 +1,618 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Heart,
+  MessageCircle,
+  UserPlus,
+  Trash2,
+  ImagePlus,
+  Shield,
+  Monitor,
+  LogOut,
+} from "lucide-react";
+import { api } from "../api/client";
+import { useAction, useCursor, usePages } from "../api/queries";
+import type {
+  Account,
+  Notification,
+  NotificationPage,
+  Report,
+  Session,
+  UserSummary,
+} from "../api/types";
+import { useAuth } from "../app/auth";
+import {
+  Avatar,
+  Empty,
+  ErrorState,
+  LoadMore,
+  Loading,
+  PageTitle,
+  timeAgo,
+  UserLink,
+  Confirm,
+} from "../components/ui";
+
+const notificationText = {
+  Follow: "đã theo dõi bạn.",
+  PostLike: "đã thích bài viết của bạn.",
+  Comment: "đã bình luận về bài viết của bạn.",
+  Reply: "đã trả lời bình luận của bạn.",
+};
+const notificationIcon = {
+  Follow: UserPlus,
+  PostLike: Heart,
+  Comment: MessageCircle,
+  Reply: MessageCircle,
+};
+
+export function Notifications() {
+  const [unread, setUnread] = useState(false);
+  const query = useCursor<Notification, NotificationPage>(
+    ["notifications", unread],
+    "/notifications",
+    { unreadOnly: unread },
+    true,
+    30_000,
+  );
+  const readAll = useAction(() => api.write("/notifications/read-all", "POST"));
+  return (
+    <>
+      <PageTitle
+        title="Thông báo"
+        subtitle="Cập nhật những tương tác mới nhất."
+        action={
+          <button
+            className="btn secondary"
+            disabled={readAll.isPending || !query.data?.pages[0].unreadCount}
+            onClick={() => readAll.mutate()}
+          >
+            <CheckCheck size={18} /> Đọc tất cả
+          </button>
+        }
+      />
+      <ErrorState error={readAll.error} />
+      <section className="panel">
+        <div className="tabs">
+          <button
+            className={!unread ? "active" : ""}
+            onClick={() => setUnread(false)}
+          >
+            Tất cả
+          </button>
+          <button
+            className={unread ? "active" : ""}
+            onClick={() => setUnread(true)}
+          >
+            Chưa đọc
+            {query.data?.pages[0].unreadCount
+              ? " (" + query.data.pages[0].unreadCount + ")"
+              : ""}
+          </button>
+        </div>
+        {query.isPending && <Loading />}
+        <ErrorState error={query.error} retry={() => void query.refetch()} />
+        {query.data?.pages
+          .flatMap((page) => page.items)
+          .map((item) => (
+            <NotificationRow key={item.id} item={item} />
+          ))}
+        {query.data?.pages[0].items.length === 0 && (
+          <Empty
+            title={unread ? "Bạn đã đọc hết thông báo." : "Chưa có thông báo"}
+            icon={<Bell size={26} />}
+          />
+        )}
+        <LoadMore query={query} />
+      </section>
+    </>
+  );
+}
+function NotificationRow({ item }: { item: Notification }) {
+  const read = useAction(() =>
+    api.write("/notifications/" + item.id + "/read", "PATCH"),
+  );
+  const remove = useAction(() =>
+    api.write("/notifications/" + item.id, "DELETE"),
+  );
+  const Icon = notificationIcon[item.type] ?? Bell;
+  return (
+    <div className={"notification-row" + (!item.readAt ? " unread" : "")}>
+      <div className="notification-avatar">
+        <Avatar user={item.actor} />
+        <span>
+          <Icon size={12} />
+        </span>
+      </div>
+      <Link
+        className="notification-body"
+        to={item.postId ? "/posts/" + item.postId : "/u/" + item.actor.id}
+        onClick={() => {
+          if (!item.readAt) read.mutate();
+        }}
+      >
+        <span>
+          <strong>{item.actor.displayName}</strong>{" "}
+          {notificationText[item.type] ?? "đã tương tác với bạn."}
+        </span>
+        <small>{timeAgo(item.createdAt)}</small>
+      </Link>
+      {!item.readAt && (
+        <button
+          className="icon-btn"
+          aria-label="Đánh dấu đã đọc"
+          disabled={read.isPending}
+          onClick={() => read.mutate()}
+        >
+          <Check size={19} />
+        </button>
+      )}
+      <button
+        className="icon-btn"
+        aria-label="Xóa thông báo"
+        disabled={remove.isPending}
+        onClick={() => remove.mutate()}
+      >
+        <Trash2 size={17} />
+      </button>
+      <ErrorState error={read.error || remove.error} />
+    </div>
+  );
+}
+
+export function Settings() {
+  const [tab, setTab] = useState<"profile" | "security" | "blocks">("profile");
+  const logout = useAction(() => api.logout());
+  const { isModerator } = useAuth();
+  return (
+    <>
+      <PageTitle
+        title="Cài đặt"
+        subtitle="Quản lý hồ sơ, bảo mật và quyền riêng tư."
+      />
+      <section className="panel">
+        <div className="tabs">
+          {(
+            [
+              ["profile", "Hồ sơ"],
+              ["security", "Bảo mật"],
+              ["blocks", "Đã chặn"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              className={tab === key ? "active" : ""}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+      {tab === "profile" ? (
+        <ProfileSettings />
+      ) : tab === "security" ? (
+        <SecuritySettings />
+      ) : (
+        <Blocks />
+      )}
+      <section className="panel settings-section">
+        {isModerator && (
+          <Link to="/moderation" className="btn secondary">
+            <Shield size={18} /> Hàng đợi kiểm duyệt
+          </Link>
+        )}
+        <button
+          className="btn secondary danger-text"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
+        >
+          <LogOut size={18} /> Đăng xuất
+        </button>
+        <ErrorState error={logout.error} />
+      </section>
+    </>
+  );
+}
+function ProfileSettings() {
+  const { session } = useAuth();
+  const initial = session!.user;
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: ({ signal }) => api.get<Account>("/users/me", signal),
+  });
+  return (
+    <section className="panel settings-section">
+      <h2>Thông tin cá nhân</h2>
+      {me.isPending ? (
+        <Loading />
+      ) : me.error ? (
+        <ErrorState error={me.error} retry={() => void me.refetch()} />
+      ) : (
+        <ProfileForm account={me.data ?? initial} />
+      )}
+    </section>
+  );
+}
+function ProfileForm({ account }: { account: Account }) {
+  const [name, setName] = useState(account.displayName);
+  const [bio, setBio] = useState(account.bio);
+  const update = useAction(
+    () =>
+      api.write<Account>("/users/me", "PATCH", {
+        displayName: name.trim(),
+        bio,
+      }),
+    api.updateAccount.bind(api),
+  );
+  const upload = useAction((file: File) => {
+    const data = new FormData();
+    data.append("image", file);
+    return api.request<Account>("/users/me/avatar", {
+      method: "PUT",
+      body: data,
+    });
+  }, api.updateAccount.bind(api));
+  const { session } = useAuth();
+  return (
+    <>
+      <div className="row avatar-settings">
+        <Avatar user={session!.user} size={76} />
+        <div>
+          <label className="btn secondary file-button">
+            <ImagePlus size={18} /> Đổi ảnh đại diện
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={upload.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) upload.mutate(file);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <small>Ảnh JPG, PNG hoặc WebP • tối đa 2 MB</small>
+        </div>
+      </div>
+      <ErrorState error={upload.error} />
+      {upload.isSuccess && <p className="success">Đã cập nhật ảnh đại diện.</p>}
+      <form
+        className="settings-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          update.mutate();
+        }}
+      >
+        <label>
+          Tên hiển thị
+          <input
+            required
+            maxLength={80}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label>
+          Tên người dùng
+          <input value={account.username} disabled />
+        </label>
+        <label>
+          Email
+          <input value={account.email} disabled />
+        </label>
+        <label>
+          Giới thiệu
+          <textarea
+            rows={4}
+            maxLength={500}
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+          />
+        </label>
+        <ErrorState error={update.error} />
+        {update.isSuccess && (
+          <p className="success" role="status">
+            Đã lưu thay đổi.
+          </p>
+        )}
+        <button
+          className="btn primary"
+          disabled={update.isPending || !name.trim()}
+        >
+          Lưu thay đổi
+        </button>
+      </form>
+    </>
+  );
+}
+
+function SecuritySettings() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const password = useAction(
+    () =>
+      api.write("/auth/password", "PUT", {
+        currentPassword: current,
+        newPassword: next,
+      }),
+    () => api.clear(),
+  );
+  const sessions = useQuery({
+    queryKey: ["sessions"],
+    queryFn: ({ signal }) => api.get<Session[]>("/auth/sessions", signal),
+  });
+  return (
+    <>
+      <section className="panel settings-section">
+        <h2>Đổi mật khẩu</h2>
+        <p className="muted">
+          Đổi mật khẩu sẽ kết thúc tất cả phiên đăng nhập.
+        </p>
+        <form
+          className="settings-form"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            password.mutate();
+          }}
+        >
+          <label>
+            Mật khẩu hiện tại
+            <input
+              type="password"
+              required
+              maxLength={128}
+              value={current}
+              autoComplete="current-password"
+              onChange={(event) => setCurrent(event.target.value)}
+            />
+          </label>
+          <label>
+            Mật khẩu mới
+            <input
+              type="password"
+              minLength={8}
+              maxLength={128}
+              required
+              value={next}
+              autoComplete="new-password"
+              onChange={(event) => setNext(event.target.value)}
+            />
+            <small>Ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.</small>
+          </label>
+          <ErrorState error={password.error} />
+          <button className="btn primary" disabled={password.isPending}>
+            Đổi mật khẩu
+          </button>
+        </form>
+      </section>
+      <section className="panel settings-section">
+        <h2>Phiên đăng nhập</h2>
+        {sessions.isPending && <Loading />}
+        <ErrorState
+          error={sessions.error}
+          retry={() => void sessions.refetch()}
+        />
+        {sessions.data?.map((session) => (
+          <SessionRow key={session.id} session={session} />
+        ))}
+      </section>
+    </>
+  );
+}
+function SessionRow({ session }: { session: Session }) {
+  const [confirm, setConfirm] = useState(false);
+  const revoke = useAction(
+    () => api.write("/auth/sessions/" + session.id, "DELETE"),
+    () => {
+      setConfirm(false);
+      if (session.isCurrent) api.clear();
+    },
+  );
+  return (
+    <div className="session-row">
+      <div className="row between">
+        <div className="row">
+          <Monitor size={23} />
+          <div>
+            <strong>
+              {session.isCurrent ? "Phiên hiện tại" : "Phiên đăng nhập"}
+            </strong>
+            <small>{new Date(session.createdAt).toLocaleString("vi-VN")}</small>
+          </div>
+        </div>
+        <button
+          className="btn secondary small"
+          onClick={() => setConfirm(true)}
+        >
+          Thu hồi
+        </button>
+      </div>
+      {confirm && (
+        <Confirm
+          text="Kết thúc phiên đăng nhập này?"
+          label="Thu hồi"
+          busy={revoke.isPending}
+          cancel={() => setConfirm(false)}
+          action={() => revoke.mutate()}
+        />
+      )}
+      <ErrorState error={revoke.error} />
+    </div>
+  );
+}
+function Blocks() {
+  const query = usePages<UserSummary>(["blocks"], "/users/me/blocks");
+  return (
+    <section className="panel list-panel">
+      <h2 className="list-title">Tài khoản bị chặn</h2>
+      {query.isPending && <Loading />}
+      <ErrorState error={query.error} retry={() => void query.refetch()} />
+      {query.data?.pages
+        .flatMap((page) => page.items)
+        .map((user) => (
+          <BlockedUser key={user.id} user={user} />
+        ))}
+      {query.data?.pages[0].items.length === 0 && (
+        <Empty
+          title="Bạn chưa chặn tài khoản nào."
+          icon={<Shield size={26} />}
+        />
+      )}
+      <LoadMore query={query} />
+    </section>
+  );
+}
+function BlockedUser({ user }: { user: UserSummary }) {
+  const unblock = useAction(() =>
+    api.write("/users/" + user.id + "/block", "DELETE"),
+  );
+  return (
+    <div className="list-row">
+      <span className="user-link">
+        <Avatar user={user} />
+        <span className="user-text">
+          <strong>{user.displayName}</strong>
+          <small>@{user.username}</small>
+        </span>
+      </span>
+      <button
+        className="btn secondary small"
+        disabled={unblock.isPending}
+        onClick={() => unblock.mutate()}
+      >
+        Bỏ chặn
+      </button>
+      <ErrorState error={unblock.error} />
+    </div>
+  );
+}
+
+const reportStatus = {
+  Pending: "Chờ xử lý",
+  Resolved: "Đã xử lý",
+  Dismissed: "Đã từ chối",
+};
+export function Moderation() {
+  const [status, setStatus] = useState("pending");
+  const reports = usePages<Report>(["reports", status], "/moderation/reports", {
+    status,
+  });
+  return (
+    <>
+      <PageTitle
+        title="Kiểm duyệt"
+        subtitle="Xem và xử lý các báo cáo từ cộng đồng."
+      />
+      <section className="panel">
+        <div className="tabs">
+          {[
+            ["pending", "Chờ xử lý"],
+            ["resolved", "Đã xử lý"],
+            ["dismissed", "Đã từ chối"],
+            ["all", "Tất cả"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              className={status === key ? "active" : ""}
+              onClick={() => setStatus(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+      {reports.isPending && <Loading />}
+      <ErrorState error={reports.error} retry={() => void reports.refetch()} />
+      {reports.data?.pages
+        .flatMap((page) => page.items)
+        .map((report) => (
+          <ReportCard report={report} key={report.id} />
+        ))}
+      {reports.data?.pages[0].items.length === 0 && (
+        <section className="panel">
+          <Empty title="Không có báo cáo trong danh sách này." />
+        </section>
+      )}
+      <LoadMore query={reports} />
+    </>
+  );
+}
+function ReportCard({ report }: { report: Report }) {
+  const [decision, setDecision] = useState("dismiss");
+  const [notes, setNotes] = useState("");
+  const resolve = useAction(() =>
+    api.write("/moderation/reports/" + report.id, "PATCH", {
+      decision,
+      notes: notes.trim(),
+    }),
+  );
+  return (
+    <article className="panel settings-section">
+      <div className="row between">
+        <h2>
+          {report.targetType === "Post"
+            ? "Bài viết"
+            : report.targetType === "User"
+              ? "Tài khoản"
+              : "Bình luận"}
+        </h2>
+        <span className="status-pill">{reportStatus[report.status]}</span>
+      </div>
+      <small className="muted">{timeAgo(report.createdAt)}</small>
+      <blockquote>{report.targetPreview}</blockquote>
+      <p>
+        <strong>Lý do:</strong> {report.reason}
+      </p>
+      {report.status === "Pending" ? (
+        <form
+          className="settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            resolve.mutate();
+          }}
+        >
+          <label>
+            Quyết định
+            <select
+              value={decision}
+              onChange={(event) => setDecision(event.target.value)}
+            >
+              <option value="dismiss">Từ chối báo cáo</option>
+              <option
+                value={report.targetType === "User" ? "deactivate" : "hide"}
+              >
+                {report.targetType === "User"
+                  ? "Vô hiệu hóa tài khoản"
+                  : "Ẩn nội dung"}
+              </option>
+            </select>
+          </label>
+          <label>
+            Ghi chú
+            <textarea
+              required
+              maxLength={500}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={2}
+            />
+          </label>
+          <ErrorState error={resolve.error} />
+          <button
+            className="btn primary"
+            disabled={!notes.trim() || resolve.isPending}
+          >
+            Xác nhận xử lý
+          </button>
+        </form>
+      ) : (
+        <p className="muted">{report.resolutionNotes}</p>
+      )}
+    </article>
+  );
+}

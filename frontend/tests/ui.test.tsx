@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../src/app/auth";
+import { AppRoutes } from "../src/app/App";
+import { api } from "../src/api/client";
+
+const user = {
+  id: "me",
+  username: "hieu",
+  displayName: "Hiếu",
+  email: "h@example.com",
+  bio: "",
+  avatarUrl: null,
+  createdAt: "",
+};
+const login = {
+  accessToken: "token",
+  accessTokenExpiresAt: "2099-01-01",
+  user,
+};
+const post = {
+  id: "p1",
+  author: user,
+  content: "Bài viết thử",
+  createdAt: "2026-12-23T12:00:00Z",
+  updatedAt: null,
+  likeCount: 0,
+  commentCount: 0,
+  isLikedByMe: false,
+  isBookmarkedByMe: false,
+  bookmarkedAt: null,
+  isPinned: false,
+};
+
+function renderApp(path = "/") {
+  const query = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={query}>
+      <AuthProvider>
+        <MemoryRouter
+          initialEntries={[path]}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+}
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  api.clear();
+});
+
+it("redirects guests to login and supports navigation to registration", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  renderApp("/bookmarks");
+  expect(
+    await screen.findByRole("heading", { name: "Đăng nhập" }),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Đăng ký" }));
+  expect(
+    await screen.findByRole("heading", { name: "Tạo tài khoản" }),
+  ).toBeTruthy();
+});
+
+it("renders feed, publishes a post and updates the like state through the API", async () => {
+  api.setSession(login);
+  let items = [post];
+  const get = vi.spyOn(api, "get").mockImplementation(async (path) => {
+    if (path.startsWith("/feed")) return { items, nextCursor: null } as never;
+    if (path.startsWith("/notifications"))
+      return { items: [], nextCursor: null, unreadCount: 0 } as never;
+    return { items: [], hasMore: false, nextCursor: null } as never;
+  });
+  const write = vi
+    .spyOn(api, "write")
+    .mockImplementation(async (path, method, body) => {
+      if (path === "/posts") {
+        const result = {
+          ...post,
+          id: "new",
+          content: (body as { content: string }).content,
+        };
+        items = [result, ...items];
+        return result as never;
+      }
+      if (path === "/posts/p1/like" && method === "PUT")
+        items = items.map((p) =>
+          p.id === "p1" ? { ...p, isLikedByMe: true, likeCount: 1 } : p,
+        );
+      return undefined as never;
+    });
+  renderApp();
+  expect(await screen.findByText("Bài viết thử")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Nội dung bài viết" }), {
+    target: { value: "Xin chào" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Đăng bài" }));
+  expect(await screen.findByText("Xin chào")).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "Thích" }).at(-1)!);
+  await waitFor(() =>
+    expect(write).toHaveBeenCalledWith("/posts/p1/like", "PUT"),
+  );
+  expect(await screen.findByRole("button", { name: "Bỏ thích" })).toBeTruthy();
+  expect(get).toHaveBeenCalled();
+});
+
+it("keeps search input synchronized when navigation changes the query", async () => {
+  api.setSession(login);
+  vi.spyOn(api, "get").mockResolvedValue({
+    items: [],
+    hasMore: false,
+    nextCursor: null,
+  } as never);
+  renderApp("/search?q=one");
+  const sideSearch = await screen.findByRole("textbox", { name: "Tìm kiếm" });
+  fireEvent.change(sideSearch, { target: { value: "two" } });
+  fireEvent.submit(sideSearch.closest("form")!);
+  await waitFor(() =>
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "Từ khóa tìm kiếm",
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("two"),
+  );
+});
+
+it("restores a failed optimistic like and presents the API error", async () => {
+  api.setSession(login);
+  vi.spyOn(api, "get").mockImplementation(async (path) =>
+    path.startsWith("/feed")
+      ? ({ items: [post], nextCursor: null } as never)
+      : ({ items: [], hasMore: false, nextCursor: null } as never),
+  );
+  vi.spyOn(api, "write").mockRejectedValue(
+    new Error("Không thể thích bài viết."),
+  );
+  renderApp();
+  fireEvent.click(await screen.findByRole("button", { name: "Thích" }));
+  expect(await screen.findByText("Không thể thích bài viết.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Thích" })).toBeTruthy();
+});
+
+it("closes the post options when the edit form opens", async () => {
+  api.setSession(login);
+  vi.spyOn(api, "get").mockImplementation(async (path) =>
+    path.startsWith("/feed")
+      ? ({ items: [post], nextCursor: null } as never)
+      : ({ items: [], hasMore: false, nextCursor: null } as never),
+  );
+  renderApp();
+  await screen.findByText("Bài viết thử");
+  const menu = screen.getByLabelText("Tùy chọn bài viết").closest("details")!;
+  menu.open = true;
+  fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
+  expect(
+    await screen.findByRole("textbox", { name: "Chỉnh sửa bài viết" }),
+  ).toBeTruthy();
+  expect(menu.open).toBe(false);
+});
+
+it("retries marking a conversation as read after a temporary failure", async () => {
+  api.setSession(login);
+  const conversation = {
+    id: "chat",
+    otherUser: { ...user, id: "other", displayName: "An" },
+    lastMessage: null,
+    lastActivityAt: "2026-12-23T12:00:00Z",
+    unreadCount: 1,
+  };
+  const message = {
+    id: "message",
+    sequence: 1,
+    conversationId: "chat",
+    senderId: "other",
+    content: "Xin chào",
+    createdAt: "2026-12-23T12:00:00Z",
+  };
+  vi.spyOn(api, "get").mockImplementation(async (path) => {
+    if (path.startsWith("/conversations/chat/messages"))
+      return { items: [message], nextBefore: null } as never;
+    if (path.startsWith("/conversations"))
+      return { items: [conversation], nextCursor: null } as never;
+    return { items: [], nextCursor: null } as never;
+  });
+  const write = vi
+    .spyOn(api, "write")
+    .mockRejectedValueOnce(new Error("Không thể đánh dấu đã đọc."))
+    .mockResolvedValue(undefined);
+  const scroll = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = vi.fn();
+  try {
+    renderApp("/messages/chat");
+    expect(await screen.findByText("Không thể đánh dấu đã đọc.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByText("Không thể đánh dấu đã đọc.")).toBeNull(),
+    );
+  } finally {
+    Element.prototype.scrollIntoView = scroll;
+  }
+});

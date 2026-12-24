@@ -1,0 +1,265 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const password = "ValidPassword123";
+
+async function register(page: Page, username: string, name: string) {
+  await page.goto("/register");
+  await page.getByLabel("Tên hiển thị").fill(name);
+  await page.getByLabel("Tên người dùng").fill(username);
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill(username + "@example.test");
+  await page.getByLabel("Mật khẩu").fill(password);
+  await page.getByRole("button", { name: "Đăng ký" }).click();
+  await expect(page.getByRole("heading", { name: "Bảng tin" })).toBeVisible();
+}
+
+test("two accounts follow, interact, exchange messages, reload and enforce blocking", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const second = await browser.newContext();
+  const other = await second.newPage();
+  try {
+    await register(page, "e2e_mai", "Mai");
+    await register(other, "e2e_an", "An");
+    await page
+      .getByRole("textbox", { name: "Nội dung bài viết" })
+      .fill("Chào mọi người từ Mai!");
+    await page.getByRole("button", { name: "Đăng bài" }).click();
+    await expect(page.getByText("Chào mọi người từ Mai!")).toBeVisible();
+
+    await other.goto("/search?q=e2e_mai");
+    await other
+      .getByRole("main")
+      .getByRole("button", { name: "Theo dõi", exact: true })
+      .click();
+    await expect(
+      other.getByRole("main").getByRole("button", { name: "Đang theo dõi" }),
+    ).toBeVisible();
+    await other
+      .getByRole("navigation", { name: "Điều hướng chính" })
+      .getByText("Bảng tin")
+      .click();
+    const card = other
+      .locator("article")
+      .filter({ hasText: "Chào mọi người từ Mai!" });
+    await expect(card).toBeVisible();
+    await other.screenshot({ path: testInfo.outputPath("desktop-feed.png") });
+    await card.getByRole("button", { name: "Thích", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Bỏ thích" })).toBeVisible();
+    await card.getByRole("button", { name: "Lưu bài" }).click();
+    await expect(card.getByRole("button", { name: "Bỏ lưu" })).toBeVisible();
+
+    await card.getByRole("link", { name: "Bình luận", exact: true }).click();
+    await other
+      .getByRole("textbox", { name: "Bình luận", exact: true })
+      .fill("Chào Mai!");
+    await other.getByRole("button", { name: "Gửi", exact: true }).click();
+    await expect(other.getByText("Chào Mai!", { exact: true })).toBeVisible();
+
+    await other.goto("/bookmarks");
+    await expect(other.getByText("Chào mọi người từ Mai!")).toBeVisible();
+    await other.reload();
+    await expect(other.getByText("Chào mọi người từ Mai!")).toBeVisible();
+
+    await other
+      .getByRole("main")
+      .getByRole("link", { name: /Mai @e2e_mai/ })
+      .click();
+    await other.getByRole("button", { name: "Nhắn tin", exact: true }).click();
+    await other
+      .getByRole("textbox", { name: "Nội dung tin nhắn" })
+      .fill("Xin chào qua tin nhắn");
+    await other.getByRole("button", { name: "Gửi", exact: true }).click();
+    await expect(
+      other.getByText("Xin chào qua tin nhắn", { exact: true }).first(),
+    ).toBeVisible();
+
+    await page.goto("/messages");
+    await page.getByRole("link", { name: /An.*Xin chào qua tin nhắn/ }).click();
+    await expect(
+      page.locator(".chat-message").getByText("Xin chào qua tin nhắn"),
+    ).toBeVisible();
+    await page
+      .getByRole("textbox", { name: "Nội dung tin nhắn" })
+      .fill("Mình đã nhận!");
+    await page.getByRole("button", { name: "Gửi", exact: true }).click();
+    await expect(
+      other.locator(".chat-message").getByText("Mình đã nhận!"),
+    ).toBeVisible({ timeout: 15_000 });
+
+    await page.goto("/notifications");
+    await expect(
+      page.getByText("đã bình luận về bài viết của bạn.", { exact: false }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Đọc tất cả" }).click();
+    await expect(
+      page.getByRole("button", { name: "Đọc tất cả" }),
+    ).toBeDisabled();
+
+    await other.goto("/search?q=e2e_mai");
+    await other
+      .getByRole("main")
+      .getByRole("link", { name: /Mai @e2e_mai/ })
+      .click();
+    await other.getByRole("button", { name: "Chặn", exact: true }).click();
+    await other.getByRole("button", { name: "Chặn tài khoản" }).click();
+    await expect(
+      other.getByRole("heading", { name: "Bảng tin" }),
+    ).toBeVisible();
+    await expect(other.getByText("Chào mọi người từ Mai!")).toHaveCount(0);
+    await other.goto("/settings");
+    await other.getByRole("button", { name: "Đã chặn" }).click();
+    await expect(other.getByText("@e2e_mai")).toBeVisible();
+    await other.getByRole("button", { name: "Bỏ chặn" }).click();
+    await expect(other.getByText("Bạn chưa chặn tài khoản nào.")).toBeVisible();
+  } finally {
+    await second.close();
+  }
+});
+
+test("mobile registration and feed layout remain usable", async ({
+  browser,
+}, testInfo) => {
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await mobile.newPage();
+  try {
+    await register(page, "e2e_mobile", "Mobile");
+    await expect(
+      page.getByRole("navigation", { name: "Điều hướng mobile" }),
+    ).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    );
+    expect(overflow).toBe(false);
+    await page
+      .getByRole("textbox", { name: "Nội dung bài viết" })
+      .fill("Bài viết trên điện thoại");
+    await page.getByRole("button", { name: "Đăng bài" }).click();
+    const article = page
+      .locator("article")
+      .filter({ hasText: "Bài viết trên điện thoại" });
+    await expect(article).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Nội dung bài viết" }),
+    ).toHaveValue("");
+    await page.screenshot({ path: testInfo.outputPath("mobile-feed.png") });
+    await article.getByLabel("Tùy chọn bài viết").click();
+    await article.getByRole("button", { name: "Chỉnh sửa" }).click();
+    await article
+      .getByRole("textbox", { name: "Chỉnh sửa bài viết" })
+      .fill("Đã sửa trên điện thoại");
+    await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+    const edited = page
+      .locator("article")
+      .filter({ hasText: "Đã sửa trên điện thoại" });
+    await expect(edited.locator(".post-content")).toHaveText(
+      "Đã sửa trên điện thoại",
+    );
+    await edited.getByLabel("Tùy chọn bài viết").click();
+    await edited.getByRole("button", { name: "Xóa bài viết" }).click();
+    await edited.getByRole("button", { name: "Xóa bài", exact: true }).click();
+    await expect(page.getByText("Bảng tin còn trống")).toBeVisible();
+  } finally {
+    await mobile.close();
+  }
+});
+
+test("profile updates, pinned posts, reports and moderator decisions", async ({
+  page,
+  browser,
+}) => {
+  await register(page, "e2e_writer", "Writer");
+  await page.goto("/settings");
+  await page.getByLabel("Tên hiển thị").fill("Người viết");
+  await page.getByLabel("Giới thiệu").fill("Một người yêu công nghệ.");
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page.getByText("Đã lưu thay đổi.")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Điều hướng chính" })
+    .getByRole("link", { name: "Trang cá nhân" })
+    .click();
+  await expect(page.getByText("Một người yêu công nghệ.")).toBeVisible();
+
+  await page.goto("/");
+  await page
+    .getByRole("textbox", { name: "Nội dung bài viết" })
+    .fill("Bài cần kiểm duyệt");
+  await page.getByRole("button", { name: "Đăng bài" }).click();
+  const card = page
+    .locator("article")
+    .filter({ hasText: "Bài cần kiểm duyệt" });
+  await expect(card).toBeVisible();
+  await card.getByLabel("Tùy chọn bài viết").click();
+  await card.getByRole("button", { name: "Ghim vào hồ sơ" }).click();
+  await expect(card.getByText("Bài viết đã ghim")).toBeVisible();
+
+  const reviewerContext = await browser.newContext();
+  const moderatorContext = await browser.newContext();
+  try {
+    const reviewer = await reviewerContext.newPage();
+    await register(reviewer, "e2e_reviewer", "Reviewer");
+    await reviewer.goto("/search?q=e2e_writer");
+    await reviewer
+      .getByRole("main")
+      .getByRole("link", { name: /Người viết @e2e_writer/ })
+      .click();
+    const reported = reviewer
+      .locator("article")
+      .filter({ hasText: "Bài cần kiểm duyệt" });
+    await reported.getByLabel("Tùy chọn bài viết").click();
+    await reported.getByRole("button", { name: "Báo cáo bài viết" }).click();
+    await reported
+      .getByRole("textbox", { name: "Lý do báo cáo" })
+      .fill("Kiểm tra quy trình báo cáo.");
+    await reported.getByRole("button", { name: "Gửi báo cáo" }).click();
+    await expect(reported.getByText("Đã gửi báo cáo.")).toBeVisible();
+
+    const moderator = await moderatorContext.newPage();
+    await moderator.goto("/login");
+    await moderator
+      .getByLabel("Tên người dùng hoặc email")
+      .fill("e2e_moderator");
+    await moderator.getByLabel("Mật khẩu").fill(password);
+    await moderator.getByRole("button", { name: "Đăng nhập" }).click();
+    await moderator
+      .getByRole("navigation", { name: "Điều hướng chính" })
+      .getByRole("link", { name: "Kiểm duyệt" })
+      .click();
+    const report = moderator
+      .locator("article")
+      .filter({ hasText: "Bài cần kiểm duyệt" });
+    await expect(report).toBeVisible();
+    await report.getByLabel("Quyết định").selectOption("hide");
+    await report.getByLabel("Ghi chú").fill("Đã xem xét.");
+    await report.getByRole("button", { name: "Xác nhận xử lý" }).click();
+    await expect(
+      moderator.getByText("Không có báo cáo trong danh sách này."),
+    ).toBeVisible();
+    await moderator.getByRole("button", { name: "Đã xử lý" }).click();
+    await expect(report.getByText("Đã xem xét.")).toBeVisible();
+    await reviewer.reload();
+    await expect(
+      reviewer.getByText("Chưa có bài viết", { exact: true }),
+    ).toBeVisible();
+    await expect(reviewer.getByText("Bài cần kiểm duyệt")).toHaveCount(0);
+
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Bảo mật" }).click();
+    await expect(page.getByText("Phiên hiện tại")).toBeVisible();
+    await page.getByLabel("Mật khẩu hiện tại").fill(password);
+    await page.getByLabel("Mật khẩu mới").fill("NewPassword123");
+    await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Đăng nhập" }),
+    ).toBeVisible();
+  } finally {
+    await reviewerContext.close();
+    await moderatorContext.close();
+  }
+});
