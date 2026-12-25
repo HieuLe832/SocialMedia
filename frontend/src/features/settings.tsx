@@ -10,6 +10,9 @@ import {
   Monitor,
   LogOut,
   Network,
+  Shuffle,
+  RotateCcw,
+  RotateCw,
 } from "lucide-react";
 import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { api } from "../api/client";
@@ -23,12 +26,18 @@ import type {
   UserSummary,
 } from "../api/types";
 import { useAuth } from "../app/auth";
+import { avatarSkins, avatarSkinUrl } from "../components/avatar-skins";
 import {
-  avatarSkinFromUrl,
-  avatarSkins,
-  avatarSkinUrl,
-  type AvatarSkin,
-} from "../components/avatar-skins";
+  catalog,
+  appearanceFromUrl,
+  catalogCodeFromUrl,
+  encodeAppearance,
+  randomAppearance,
+  type AvatarAppearance,
+  type AvatarCategory,
+} from "../components/avatar-catalog";
+import { renderAvatarFile } from "../components/avatar-renderer";
+import { AvatarModel } from "../components/AvatarModel";
 import {
   Avatar,
   Empty,
@@ -312,17 +321,23 @@ function ProfileForm({ account }: { account: Account }) {
 function AvatarSettings() {
   const { session } = useAuth();
   const user = session!.user;
-  const currentSkin = avatarSkinFromUrl(user.avatarUrl);
-  const [draft, setDraft] = useState<AvatarSkin | null>(null);
-  const selectedSkin = draft ?? currentSkin;
+  const saved = appearanceFromUrl(user.avatarUrl, user.id);
+  const [draft, setDraft] = useState<AvatarAppearance | null>(null);
+  const [category, setCategory] = useState<AvatarCategory | "outfits">("face");
+  const [angle, setAngle] = useState(20);
+  const appearance = draft ?? saved;
+  const code = encodeAppearance(appearance);
+  const savedCode = catalogCodeFromUrl(user.avatarUrl);
+  const active = catalog.find((part) => part.key === category);
   const save = useAction(
-    (value: AvatarSkin | File) => {
-      if (typeof value === "string")
-        return api.write<Account>("/users/me/avatar/skin", "PUT", {
-          skin: value,
-        });
+    async (value: AvatarAppearance | File) => {
       const data = new FormData();
-      data.append("image", value);
+      if (value instanceof File) {
+        data.append("image", value);
+      } else {
+        data.append("image", await renderAvatarFile(value));
+        data.append("catalog", encodeAppearance(value));
+      }
       return api.request<Account>("/users/me/avatar", {
         method: "PUT",
         body: data,
@@ -333,66 +348,162 @@ function AvatarSettings() {
       setDraft(null);
     },
   );
+  const select = (look: AvatarAppearance) => {
+    save.reset();
+    setDraft(look);
+  };
   return (
     <section className="avatar-studio" aria-label="Ảnh đại diện">
       <div className="avatar-studio-header">
-        <Avatar
-          user={draft ? { ...user, avatarUrl: avatarSkinUrl(draft) } : user}
-          size={88}
-        />
+        <Avatar user={user} size={48} />
         <div>
           <h3>Avatar</h3>
-          <small>
-            {draft ? "Xem trước avatar mới" : "Ảnh đại diện hiện tại"}
-          </small>
-          <label className="btn secondary file-button">
-            <ImagePlus size={16} /> Tải ảnh riêng
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={save.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) {
-                  setDraft(null);
-                  save.mutate(file);
-                }
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <small>JPG, PNG hoặc WebP • tối đa 2 MB</small>
+          <small>Ảnh đại diện hiện tại</small>
         </div>
-      </div>
-      <h4>Chọn skin</h4>
-      <div className="avatar-skin-grid">
-        {avatarSkins.map((skin) => (
-          <button
-            type="button"
-            className="avatar-skin-card"
-            key={skin.id}
-            aria-pressed={selectedSkin === skin.id}
+        <label
+          className="btn secondary file-button avatar-upload"
+          title="JPG, PNG hoặc WebP • tối đa 2 MB"
+        >
+          <ImagePlus size={16} /> Tải ảnh riêng
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
             disabled={save.isPending}
-            onClick={() => {
-              save.reset();
-              setDraft(skin.id === currentSkin ? null : skin.id);
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) {
+                setDraft(null);
+                save.mutate(file);
+              }
+              event.target.value = "";
             }}
-          >
-            <img src={avatarSkinUrl(skin.id)} alt="" />
-            <span>{skin.name}</span>
-            {selectedSkin === skin.id && (
-              <span className="avatar-skin-check" aria-hidden="true">
-                <Check size={13} />
-              </span>
-            )}
-          </button>
-        ))}
+          />
+        </label>
+      </div>
+      <div className="avatar-editor">
+        <div className="avatar-preview">
+          <div className="avatar-stage">
+            <AvatarModel appearance={appearance} angle={angle} />
+            <div className="avatar-portrait-preview">
+              <AvatarModel appearance={appearance} portrait size={160} />
+            </div>
+          </div>
+          <div className="avatar-preview-controls">
+            <button
+              className="btn secondary"
+              aria-label="Xoay trái"
+              onClick={() => setAngle((value) => (value + 315) % 360)}
+            >
+              <RotateCcw size={17} />
+            </button>
+            <button
+              className="btn secondary"
+              aria-label="Xoay phải"
+              onClick={() => setAngle((value) => (value + 45) % 360)}
+            >
+              <RotateCw size={17} />
+            </button>
+            <button
+              className="btn secondary avatar-random"
+              disabled={save.isPending}
+              onClick={() => select(randomAppearance())}
+            >
+              <Shuffle size={16} /> Ngẫu nhiên
+            </button>
+          </div>
+        </div>
+        <div className="avatar-catalog">
+          <div className="avatar-catalog-title">
+            <h3>Catalog</h3>
+            <span>
+              {catalog.reduce((count, part) => count + part.items.length, 0)}{" "}
+              món
+            </span>
+          </div>
+          <div className="avatar-categories" aria-label="Danh mục avatar">
+            <button
+              className={category === "outfits" ? "active" : ""}
+              aria-pressed={category === "outfits"}
+              onClick={() => setCategory("outfits")}
+            >
+              Phối sẵn
+            </button>
+            {catalog.map((part) => (
+              <button
+                key={part.key}
+                className={category === part.key ? "active" : ""}
+                aria-pressed={category === part.key}
+                onClick={() => setCategory(part.key)}
+              >
+                {part.label}
+              </button>
+            ))}
+          </div>
+          <div className="avatar-skin-grid">
+            {category === "outfits"
+              ? avatarSkins.map((skin) => {
+                  const look = appearanceFromUrl(
+                    avatarSkinUrl(skin.id),
+                    user.id,
+                  );
+                  const chosen = encodeAppearance(look) === code;
+                  return (
+                    <button
+                      type="button"
+                      key={skin.id}
+                      className="avatar-skin-card"
+                      aria-pressed={chosen}
+                      disabled={save.isPending}
+                      onClick={() => select(look)}
+                    >
+                      <AvatarModel appearance={look} size={160} />
+                      <span>{skin.name}</span>
+                      {chosen && (
+                        <span className="avatar-skin-check" aria-hidden="true">
+                          <Check size={13} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              : active?.items.map((name, index) => {
+                  const look = { ...appearance, [active.key]: index };
+                  const chosen = appearance[active.key] === index;
+                  return (
+                    <button
+                      type="button"
+                      key={name}
+                      className="avatar-skin-card"
+                      aria-pressed={chosen}
+                      disabled={save.isPending}
+                      onClick={() => select(look)}
+                    >
+                      <AvatarModel
+                        appearance={look}
+                        portrait={
+                          active.key !== "pants" &&
+                          active.key !== "shirt" &&
+                          !(active.key === "accessory" && index === 4)
+                        }
+                        size={160}
+                      />
+                      <span>{name}</span>
+                      {chosen && (
+                        <span className="avatar-skin-check" aria-hidden="true">
+                          <Check size={13} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+          </div>
+        </div>
       </div>
       <div className="avatar-studio-actions">
         <button
           className="btn primary"
-          disabled={!draft || draft === currentSkin || save.isPending}
-          onClick={() => draft && save.mutate(draft)}
+          disabled={code === savedCode || save.isPending}
+          onClick={() => save.mutate(appearance)}
         >
           {save.isPending ? "Đang lưu…" : "Lưu avatar"}
         </button>

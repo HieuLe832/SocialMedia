@@ -63,6 +63,7 @@ function renderApp(path = "/") {
   );
 }
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(HubConnectionBuilder.prototype, "build").mockReturnValue({
     on: vi.fn(),
     onreconnecting: vi.fn(),
@@ -89,33 +90,47 @@ it("uses a block character avatar when a stored avatar is a one-pixel placeholde
   expect(container.querySelector(".avatar-illustration")).toBeTruthy();
 });
 
-it("previews and saves a skin in profile settings", async () => {
+it("mixes catalog parts and saves the rendered avatar with the selected appearance", async () => {
   api.setSession(login);
   let account = { ...user, avatarUrl: null as string | null };
   vi.spyOn(api, "get").mockImplementation(async (path) =>
     path === "/users/me" ? account : { items: [], unreadCount: 0 },
   );
-  const write = vi.spyOn(api, "write").mockImplementation(async () => {
-    account = { ...account, avatarUrl: "/uploads/avatar-skins/robot.webp" };
-    return account;
-  });
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+    (callback) => callback(new Blob(["avatar"], { type: "image/png" })),
+  );
+  const request = vi
+    .spyOn(api, "request")
+    .mockImplementation(async (path, init) => {
+      expect(path).toBe("/users/me/avatar");
+      const data = init?.body as FormData;
+      expect(data.get("image")).toBeInstanceOf(File);
+      account = {
+        ...account,
+        avatarUrl: `/uploads/avatars/catalog-${data.get("catalog")}-${"a".repeat(32)}.png`,
+      };
+      return account;
+    });
   renderApp("/settings");
   const studio = within(
     await screen.findByRole("region", { name: "Ảnh đại diện" }),
   );
-  fireEvent.click(studio.getByRole("button", { name: "Robot" }));
+  fireEvent.click(studio.getByRole("button", { name: "Lêu lêu" }));
+  fireEvent.click(studio.getByRole("button", { name: "Tóc & mũ" }));
+  fireEvent.click(studio.getByRole("button", { name: "Tai mèo" }));
   expect(
-    studio.getByRole("button", { name: "Robot", pressed: true }),
+    studio.getByRole("button", { name: "Tai mèo", pressed: true }),
   ).toBeTruthy();
-  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(studio.getByRole("button", { name: "Khuôn mặt" }));
+  expect(
+    studio.getByRole("button", { name: "Lêu lêu", pressed: true }),
+  ).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
   fireEvent.click(studio.getByRole("button", { name: "Lưu avatar" }));
   await studio.findByText("Đã cập nhật ảnh đại diện.");
-  expect(write).toHaveBeenCalledWith("/users/me/avatar/skin", "PUT", {
-    skin: "robot",
-  });
-  expect(api.session?.user.avatarUrl).toBe("/uploads/avatar-skins/robot.webp");
+  expect(api.session?.user.avatarUrl).toMatch(/catalog-[0-4]43[0-4]{3}-/);
   expect(
-    studio.getByRole("button", { name: "Robot", pressed: true }),
+    studio.getByRole("button", { name: "Lêu lêu", pressed: true }),
   ).toBeTruthy();
 });
 

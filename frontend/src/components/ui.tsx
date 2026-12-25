@@ -5,7 +5,11 @@ import { MachIcon } from "./MachIcon";
 import { api } from "../api/client";
 import { useAction } from "../api/queries";
 import type { UserSummary } from "../api/types";
-import { avatarSkinUrl, defaultAvatarSkin } from "./avatar-skins";
+import {
+  avatarSkinFromUrl,
+  avatarSkinUrl,
+  defaultAvatarSkin,
+} from "./avatar-skins";
 
 export function Avatar({
   user,
@@ -25,9 +29,10 @@ export function Avatar({
   const hue =
     Array.from(user.username).reduce((total, c) => total + c.charCodeAt(0), 0) %
     360;
-  const defaultSkin = avatarSkinUrl(
-    defaultAvatarSkin(user.id || user.username),
-  );
+  const defaultSkin = `${avatarSkinUrl(defaultAvatarSkin(user.id || user.username))}?v=2`;
+  const imageUrl = avatarSkinFromUrl(user.avatarUrl)
+    ? `${user.avatarUrl}?v=2`
+    : user.avatarUrl;
   return (
     <span
       className="avatar"
@@ -41,7 +46,7 @@ export function Avatar({
     >
       {user.avatarUrl && failed !== user.avatarUrl ? (
         <img
-          src={user.avatarUrl}
+          src={imageUrl ?? undefined}
           alt=""
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget;

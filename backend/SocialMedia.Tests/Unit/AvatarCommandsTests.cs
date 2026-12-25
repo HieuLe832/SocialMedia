@@ -44,7 +44,7 @@ public sealed class AvatarCommandsTests
     {
         public const string NewUrl = "/uploads/avatars/new.png";
         public List<string?> Deleted { get; } = [];
-        public Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken) => Task.FromResult(NewUrl);
+        public Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken, string? catalog = null) => Task.FromResult(NewUrl);
         public void Delete(string? url) => Deleted.Add(url);
     }
 }

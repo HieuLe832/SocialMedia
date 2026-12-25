@@ -56,10 +56,10 @@ public sealed class UsersController(IProfileQueries queries, ProfileCommands pro
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
-    public async Task<ActionResult<AccountResponse>> UpdateAvatar([Required] IFormFile image, CancellationToken cancellationToken)
+    public async Task<ActionResult<AccountResponse>> UpdateAvatar([Required] IFormFile image, CancellationToken cancellationToken, [FromForm, StringLength(6)] string? catalog = null)
     {
         await using var stream = image.OpenReadStream();
-        return Ok((await avatars.UpdateAsync(User.UserId(), stream, image.Length, cancellationToken)).ToResponse());
+        return Ok((await avatars.UpdateAsync(User.UserId(), stream, image.Length, cancellationToken, catalog)).ToResponse());
     }
 
     [HttpPut("me/avatar/skin")]

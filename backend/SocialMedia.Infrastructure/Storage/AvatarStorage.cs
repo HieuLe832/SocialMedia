@@ -7,7 +7,7 @@ namespace SocialMedia.Infrastructure.Storage;
 
 internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> logger) : IAvatarStorage
 {
-    public async Task<string> SaveAsync(Stream input, long length, CancellationToken cancellationToken)
+    public async Task<string> SaveAsync(Stream input, long length, CancellationToken cancellationToken, string? catalog = null)
     {
         using var layerActivity = LayerActivity.Start("AvatarStorage.SaveAsync");
         if (length is < 12 or > AvatarCommands.MaxFileSize)
@@ -27,7 +27,7 @@ internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> log
             throw new UseCaseException(ErrorKind.Validation, "Unsupported image format. Use JPEG, PNG or WebP.");
 
         Directory.CreateDirectory(directory);
-        var name = Guid.NewGuid().ToString("N") + extension;
+        var name = (catalog is null ? "" : "catalog-" + catalog + "-") + Guid.NewGuid().ToString("N") + extension;
         var path = Path.Combine(directory, name);
         var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
         try

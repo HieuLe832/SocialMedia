@@ -30,6 +30,12 @@ import {
   UserLink,
 } from "../components/ui";
 import { PostCard, PostList } from "./posts";
+import { AvatarModel } from "../components/AvatarModel";
+import {
+  appearanceFromUrl,
+  catalogCodeFromUrl,
+} from "../components/avatar-catalog";
+import { avatarSkinFromUrl } from "../components/avatar-skins";
 
 export function FollowButton({ profile }: { profile: Profile }) {
   const { session } = useAuth();
@@ -108,7 +114,22 @@ function ProfileContent({ id }: { id: string }) {
     <>
       <PageTitle title="Trang cá nhân" back="/" />
       <section className="panel profile-card">
-        <div className="profile-cover" />
+        <div className="profile-cover">
+          {(!user.avatarUrl ||
+            avatarSkinFromUrl(user.avatarUrl) ||
+            catalogCodeFromUrl(user.avatarUrl)) && (
+            <div
+              className="profile-avatar-model"
+              role="img"
+              aria-label="Nhân vật avatar"
+            >
+              <AvatarModel
+                appearance={appearanceFromUrl(user.avatarUrl, user.id)}
+                size={240}
+              />
+            </div>
+          )}
+        </div>
         <div className="profile-main">
           <div className="profile-top">
             <Avatar user={user} size={80} />

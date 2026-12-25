@@ -2,7 +2,7 @@ namespace SocialMedia.Application.Users;
 
 public interface IAvatarStorage
 {
-    Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken);
+    Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken, string? catalog = null);
     // Best-effort deletion of an owned file; storage reports expected I/O failures.
     void Delete(string? url);
 }
@@ -29,11 +29,13 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
         return result;
     }
 
-    public async Task<AccountResult> UpdateAsync(Guid id, Stream image, long length, CancellationToken cancellationToken)
+    public async Task<AccountResult> UpdateAsync(Guid id, Stream image, long length, CancellationToken cancellationToken, string? catalog = null)
     {
         using var layerActivity = LayerActivity.Start("AvatarCommands.UpdateAsync");
+        if (catalog is not null && (catalog.Length != 6 || catalog.Any(part => part is < '0' or > '4')))
+            throw new UseCaseException(ErrorKind.Validation, "Invalid avatar catalog selection.");
         var snapshot = await accounts.GetActiveAsync(id);
-        var url = await storage.SaveAsync(image, length, cancellationToken);
+        var url = await storage.SaveAsync(image, length, cancellationToken, catalog);
         AccountResult result;
         try
         {

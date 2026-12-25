@@ -1,12 +1,12 @@
 export const avatarSkins = [
-  { id: "sunny", name: "Sunny" },
-  { id: "skater", name: "Skater" },
-  { id: "gamer", name: "Gamer" },
-  { id: "explorer", name: "Explorer" },
-  { id: "robot", name: "Robot" },
-  { id: "astronaut", name: "Astronaut" },
-  { id: "forest", name: "Forest" },
-  { id: "street", name: "Street" },
+  { id: "sunny", name: "Noob" },
+  { id: "skater", name: "Cười xỉu" },
+  { id: "gamer", name: "Hết pin" },
+  { id: "explorer", name: "Mèo ngố" },
+  { id: "robot", name: "Alien" },
+  { id: "astronaut", name: "Hội vịt" },
+  { id: "forest", name: "Sếp lêu lêu" },
+  { id: "street", name: "Nơ hồng" },
 ] as const;
 
 export type AvatarSkin = (typeof avatarSkins)[number]["id"];

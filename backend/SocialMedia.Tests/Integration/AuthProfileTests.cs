@@ -301,4 +301,28 @@ public sealed class AuthProfileTests : ApiTest
         Assert.NotEmpty(await Client().GetByteArrayAsync(shared.AvatarUrl));
         Assert.Equal(shared.AvatarUrl, (await Json<AccountResponse>(bob, "GET", "/users/me", 200)).AvatarUrl);
     }
+
+    [Fact]
+    public async Task Catalog_avatar_retains_selected_parts_with_the_rendered_image_until_replaced()
+    {
+        var (_, alice, _) = await Register("alice");
+        var image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP6sAAAAASUVORK5CYII=");
+        MultipartFormDataContent Upload(string? catalog = null)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new ByteArrayContent(image), "image", "avatar.png");
+            if (catalog is not null) form.Add(new StringContent(catalog), "catalog");
+            return form;
+        }
+
+        var selected = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("012344"));
+        Assert.StartsWith("/uploads/avatars/catalog-012344-", selected.AvatarUrl);
+        Assert.Equal(image, await Client().GetByteArrayAsync(selected.AvatarUrl));
+        await Expect(alice, "PUT", "/users/me/avatar", 400, Upload("../bad"));
+        Assert.Equal(selected.AvatarUrl, (await Json<AccountResponse>(alice, "GET", "/users/me", 200)).AvatarUrl);
+        var custom = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload());
+        Assert.DoesNotContain("catalog-", custom.AvatarUrl);
+        using var old = await Client().GetAsync(selected.AvatarUrl);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, old.StatusCode);
+    }
 }
