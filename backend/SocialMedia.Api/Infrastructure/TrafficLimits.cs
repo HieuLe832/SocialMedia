@@ -55,7 +55,8 @@ public sealed class TrafficLimits(IConfiguration configuration, IProblemDetailsS
     public async Task LimitIp(HttpContext context, RequestDelegate next)
     {
         if (!context.Request.Path.StartsWithSegments("/api/v1") &&
-            !context.Request.Path.StartsWithSegments(SystemActivityHub.Path))
+            !context.Request.Path.StartsWithSegments(SystemActivityHub.Path) &&
+            !context.Request.Path.StartsWithSegments(PresenceHub.Path))
         {
             await next(context);
             return;

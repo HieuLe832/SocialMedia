@@ -7,6 +7,7 @@ import { Notifications, Settings, Moderation } from "../features/settings";
 import { Messages } from "../features/messages";
 import { SystemPage } from "../features/system";
 import { Shell } from "./Shell";
+import { PresenceProvider } from "../api/presence";
 import { ErrorState, Loading, Empty } from "../components/ui";
 
 function Protected() {
@@ -54,25 +55,27 @@ function AuthReady() {
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/system" element={<SystemPage />} />
-      <Route element={<AuthReady />}>
-        <Route path="/login" element={<Guest />} />
-        <Route path="/register" element={<Guest register />} />
-        <Route element={<Protected />}>
-          <Route index element={<Feed />} />
-          <Route path="/posts/:id" element={<PostDetail />} />
-          <Route path="/u/:id" element={<ProfilePage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/bookmarks" element={<Bookmarks />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/messages/:id" element={<Messages />} />
-          <Route path="/moderation" element={<ModRoute />} />
-          <Route path="*" element={<Empty title="Không tìm thấy trang." />} />
+    <PresenceProvider>
+      <Routes>
+        <Route path="/system" element={<SystemPage />} />
+        <Route element={<AuthReady />}>
+          <Route path="/login" element={<Guest />} />
+          <Route path="/register" element={<Guest register />} />
+          <Route element={<Protected />}>
+            <Route index element={<Feed />} />
+            <Route path="/posts/:id" element={<PostDetail />} />
+            <Route path="/u/:id" element={<ProfilePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/bookmarks" element={<Bookmarks />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages/:id" element={<Messages />} />
+            <Route path="/moderation" element={<ModRoute />} />
+            <Route path="*" element={<Empty title="Không tìm thấy trang." />} />
+          </Route>
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+    </PresenceProvider>
   );
 }

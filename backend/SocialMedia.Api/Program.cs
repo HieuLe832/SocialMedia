@@ -106,7 +106,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnMessageReceived = context =>
             {
                 // Browser WebSockets and SSE carry the bearer token in a query parameter.
-                if (context.HttpContext.Request.Path == SystemActivityHub.Path &&
+                var path = context.HttpContext.Request.Path;
+                if ((path == SystemActivityHub.Path || path == PresenceHub.Path) &&
                     context.Request.Query.TryGetValue("access_token", out var token))
                     context.Token = token;
                 return Task.CompletedTask;
@@ -132,6 +133,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.AddSingleton<SystemActivityPublisher>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<SystemActivityPublisher>());
 var publicSystemActivity = builder.Configuration.GetValue("SystemActivity:AllowAnonymous", builder.Environment.IsDevelopment());
@@ -306,6 +309,10 @@ app.Use((context, next) => context.RequestServices.GetRequiredService<TrafficLim
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).ExcludeFromDescription();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).ExcludeFromDescription();
 app.MapControllers();
+app.MapHub<PresenceHub>(PresenceHub.Path, options =>
+{
+    options.CloseOnAuthenticationExpiration = true;
+}).ExcludeFromDescription();
 var systemActivity = app.MapHub<SystemActivityHub>(SystemActivityHub.Path, options =>
 {
     options.CloseOnAuthenticationExpiration = true;

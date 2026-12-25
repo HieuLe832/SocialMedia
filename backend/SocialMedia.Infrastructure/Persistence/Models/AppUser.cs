@@ -9,4 +9,5 @@ public sealed class AppUser : IdentityUser<Guid>
     public string? AvatarUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? LastSeenAt { get; set; }
 }

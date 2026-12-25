@@ -4,8 +4,15 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Plus, Search } from "lucide-react";
 import { MachIcon } from "../components/MachIcon";
 import { api, url } from "../api/client";
+import { presenceLabel, usePresence } from "../api/presence";
 import { useAction, useCursor, usePages } from "../api/queries";
-import type { Conversation, Message, MessagePage, Profile } from "../api/types";
+import type {
+  Conversation,
+  Message,
+  MessagePage,
+  Profile,
+  UserSummary,
+} from "../api/types";
 import { useAuth } from "../app/auth";
 import {
   Avatar,
@@ -18,6 +25,7 @@ import {
   timeAgo,
   UserLink,
 } from "../components/ui";
+import "./presence.css";
 
 export function Messages() {
   const id = useParams().id;
@@ -52,23 +60,11 @@ export function Messages() {
           {query.isPending && <Loading />}
           <ErrorState error={query.error} retry={() => void query.refetch()} />
           {conversations.map((item) => (
-            <Link
-              to={"/messages/" + item.id}
+            <ConversationRow
               key={item.id}
-              className={"conversation-row" + (item.id === id ? " active" : "")}
-            >
-              <Avatar user={item.otherUser} size={36} />
-              <div>
-                <strong>{item.otherUser.displayName}</strong>
-                <small>
-                  {item.lastMessage?.content || "Bắt đầu trò chuyện"}
-                </small>
-              </div>
-              <div className="chat-meta">
-                <small>{timeAgo(item.lastActivityAt)}</small>
-                {!!item.unreadCount && <span>{item.unreadCount}</span>}
-              </div>
-            </Link>
+              item={item}
+              active={item.id === id}
+            />
           ))}
           {!query.isPending && !query.error && !conversations.length && (
             <Empty title="Chưa có cuộc trò chuyện" />
@@ -89,6 +85,71 @@ export function Messages() {
         </section>
       </div>
     </>
+  );
+}
+function PresenceAvatar({
+  user,
+  size,
+  online,
+}: {
+  user: UserSummary;
+  size: number;
+  online?: boolean;
+}) {
+  return (
+    <span className="presence-avatar">
+      <Avatar user={user} size={size} />
+      {online && (
+        <span
+          className="presence-dot"
+          role="img"
+          aria-label="Đang hoạt động"
+        />
+      )}
+    </span>
+  );
+}
+function ConversationRow({
+  item,
+  active,
+}: {
+  item: Conversation;
+  active: boolean;
+}) {
+  const status = usePresence(item.otherUser.id);
+  const label = status?.online ? "" : presenceLabel(status);
+  return (
+    <Link
+      to={"/messages/" + item.id}
+      className={"conversation-row" + (active ? " active" : "")}
+    >
+      <PresenceAvatar
+        user={item.otherUser}
+        size={36}
+        online={status?.online}
+      />
+      <div>
+        <strong>{item.otherUser.displayName}</strong>
+        <small>{item.lastMessage?.content || "Bắt đầu trò chuyện"}</small>
+        {label && <small>{label}</small>}
+      </div>
+      <div className="chat-meta">
+        <small>{timeAgo(item.lastActivityAt)}</small>
+        {!!item.unreadCount && <span>{item.unreadCount}</span>}
+      </div>
+    </Link>
+  );
+}
+function ChatPartner({ user }: { user: UserSummary }) {
+  const status = usePresence(user.id);
+  return (
+    <Link to={"/u/" + user.id} className="user-link">
+      <PresenceAvatar user={user} size={34} online={status?.online} />
+      <span className="user-text">
+        <strong>{user.displayName}</strong>
+        <small>{presenceLabel(status) || "@" + user.username}</small>
+      </span>
+    </Link>
   );
 }
 function NewConversation({ close }: { close: () => void }) {
@@ -220,7 +281,7 @@ function Chat({
           <ArrowLeft size={20} />
         </Link>
         {conversation ? (
-          <UserLink user={conversation.otherUser} />
+          <ChatPartner user={conversation.otherUser} />
         ) : (
           <strong>Cuộc trò chuyện</strong>
         )}

@@ -56,6 +56,7 @@ public static class ServiceRegistration
         services.AddScoped<IReportStore, EfReportStore>();
         services.AddScoped<ReportCommands>();
         services.AddScoped<IProfileQueries, EfProfileQueries>();
+        services.AddScoped<IPresenceStore, EfPresenceStore>();
         services.AddScoped<IUserAccountStore, IdentityAccountStore>();
         services.AddScoped<ProfileCommands>();
         services.AddScoped<AvatarCommands>();
