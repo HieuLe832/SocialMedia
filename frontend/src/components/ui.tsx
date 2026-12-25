@@ -47,6 +47,11 @@ export function Avatar({
         <img
           src={user.avatarUrl}
           alt=""
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalWidth === 1 || naturalHeight === 1)
+              setFailed(user.avatarUrl);
+          }}
           onError={() => setFailed(user.avatarUrl)}
         />
       ) : (

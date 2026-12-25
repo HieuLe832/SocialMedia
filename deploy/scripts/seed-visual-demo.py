@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a small Vietnamese demo community with original illustrated avatars and photo posts."""
+"""Create a small Vietnamese demo community with original cartoon avatars and illustrated posts."""
 
 import argparse
 import base64
@@ -15,28 +15,28 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parents[1] / "demo-assets"
 PEOPLE = [
     (
-        "minhanh", "Minh Anh", "Cà phê, sách và những buổi sáng chậm.",
-        "avatar-minhanh.webp",
+        "meocaphe", "Mèo Cà Phê", "Online sau khi có caffeine ☕",
+        "avatar-cat.webp",
         "morning-coffee.webp",
-        "Một buổi sáng chỉ cần ly cà phê ngon, góc bàn có nắng và vài trang sách là đủ. ☕",
+        "Nạp mana bằng cà phê trước khi online 😸",
     ),
     (
-        "quanghuy", "Quang Huy", "Thích đi xa, chụp ảnh và khám phá những nơi yên tĩnh.",
-        "avatar-quanghuy.webp",
+        "saolangthang", "Sao Lang Thang", "Đi đâu cũng kiếm điểm check-in.",
+        "avatar-star.webp",
         "dalat-road.webp",
-        "Đà Lạt lúc mới thức giấc. Đi một vòng qua đồi thông, thấy đầu óc nhẹ hẳn.",
+        "Side quest hôm nay: ngắm bình minh Đà Lạt. 🌄",
     ),
     (
-        "linhchi", "Linh Chi", "Ghi lại những điều nhỏ xinh mỗi ngày.",
-        "avatar-linhchi.webp",
+        "macudem", "Ma Cú Đêm", "Thường xuất hiện sau 12 giờ.",
+        "avatar-ghost.webp",
         "evening-desk.webp",
-        "Dọn lại góc làm việc cho tuần mới. Thêm một chậu cây nhỏ mà thấy căn phòng khác hẳn! 🌿",
+        "Setup chill xong rồi, tối nay ai online với mình không? 👻",
     ),
     (
-        "baoan", "Bảo An", "Đi tìm những quán ăn ngon cùng bạn bè.",
-        "avatar-baoan.webp",
+        "dinoanvat", "Dino Ăn Vặt", "Nhiệm vụ chính: tìm đồ ăn ngon.",
+        "avatar-dino.webp",
         "spring-rolls.webp",
-        "Trưa nay có gỏi cuốn. Món gì vừa mát vừa nhiều rau là mình thích nhất.",
+        "Dino tìm được món ngon mới. Ai ăn thử không? 🦖",
     ),
 ]
 

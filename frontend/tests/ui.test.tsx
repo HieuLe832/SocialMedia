@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../src/app/auth";
 import { AppRoutes } from "../src/app/App";
 import { api } from "../src/api/client";
+import { Avatar } from "../src/components/ui";
 import { HubConnectionBuilder, type HubConnection } from "@microsoft/signalr";
 
 const user = {
@@ -75,6 +76,17 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   api.clear();
+});
+
+it("uses a mascot avatar when a stored avatar is a one-pixel placeholder", () => {
+  const { container } = render(
+    <Avatar user={{ ...user, avatarUrl: "/uploads/avatars/pixel.png" }} />,
+  );
+  const avatar = container.querySelector("img")!;
+  Object.defineProperty(avatar, "naturalWidth", { value: 1 });
+  fireEvent.load(avatar);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".avatar-illustration")).toBeTruthy();
 });
 
 it("redirects guests to login and supports navigation to registration", async () => {
