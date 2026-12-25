@@ -16,6 +16,15 @@ internal sealed class EfPostQueries(AppDbContext db, Visibility visibility) : IP
             ?? throw new UseCaseException(ErrorKind.NotFound, "Post not found.");
     }
 
+    public async Task<PostImage> GetImageAsync(Guid viewerId, Guid postId, CancellationToken cancellationToken)
+    {
+        return await visibility.Posts(viewerId)
+            .Where(post => post.Id == postId && post.ImageContentType != null)
+            .Select(post => new PostImage(post.ImageData!, post.ImageContentType!))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new UseCaseException(ErrorKind.NotFound, "Post image not found.");
+    }
+
     public Task<PostPageResult> FeedAsync(Guid viewerId, string? cursor, int limit, CancellationToken cancellationToken)
     {
         using var layerActivity = LayerActivity.Start("EfPostQueries.FeedAsync");
@@ -72,6 +81,7 @@ internal sealed class EfPostQueries(AppDbContext db, Visibility visibility) : IP
             post.Likes.Any(like => like.UserId == viewerId),
             comments.Count(comment => comment.PostId == post.Id),
             post.Bookmarks.Where(bookmark => bookmark.UserId == viewerId).Select(bookmark => (DateTimeOffset?)bookmark.CreatedAt).FirstOrDefault(),
-            post.IsPinned));
+            post.IsPinned,
+            post.ImageContentType != null));
     }
 }

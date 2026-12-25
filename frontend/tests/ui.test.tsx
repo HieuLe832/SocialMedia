@@ -41,6 +41,7 @@ const post = {
   isBookmarkedByMe: false,
   bookmarkedAt: null,
   isPinned: false,
+  hasImage: false,
 };
 
 function renderApp(path = "/") {
@@ -449,6 +450,62 @@ it("renders feed, publishes a post and updates the like state through the API", 
   );
   expect(await screen.findByRole("button", { name: "Bỏ thích" })).toBeTruthy();
   expect(get).toHaveBeenCalled();
+});
+
+it("previews a selected post image, publishes it and displays the saved photo", async () => {
+  api.setSession(login);
+  let items = [post];
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:post-photo";
+      static revokeObjectURL = () => {};
+    },
+  );
+  try {
+    vi.spyOn(api, "get").mockImplementation(async (path) =>
+      path.startsWith("/feed")
+        ? ({ items, nextCursor: null } as never)
+        : ({ items: [], nextCursor: null, unreadCount: 0 } as never),
+    );
+    vi.spyOn(api, "getImage").mockResolvedValue(
+      new Blob(["photo"], { type: "image/png" }),
+    );
+    const write = vi.spyOn(api, "write").mockImplementation(async () => {
+      const created = {
+        ...post,
+        id: "photo",
+        content: "Có ảnh",
+        hasImage: true,
+      };
+      items = [created, ...items];
+      return created as never;
+    });
+    renderApp();
+    await screen.findByText("Bài viết thử");
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Nội dung bài viết" }),
+      {
+        target: { value: "Có ảnh" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Chọn ảnh bài viết"), {
+      target: {
+        files: [new File(["photo"], "photo.png", { type: "image/png" })],
+      },
+    });
+    expect(await screen.findByAltText("Ảnh xem trước")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Đăng bài" }));
+    expect(await screen.findByAltText("Ảnh đính kèm bài viết")).toBeTruthy();
+    expect(write).toHaveBeenCalledWith("/posts", "POST", {
+      content: "Có ảnh",
+      image: "cGhvdG8=",
+      removeImage: undefined,
+    });
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+  }
 });
 
 it("keeps search input synchronized when navigation changes the query", async () => {

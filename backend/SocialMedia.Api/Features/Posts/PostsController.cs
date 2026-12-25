@@ -14,11 +14,12 @@ namespace SocialMedia.Api.Features.Posts;
 public sealed class PostsController(IPostQueries queries, PostCommands commands, IPostWrites writes, IPostLikes likes, IPostBookmarks bookmarks) : ControllerBase
 {
     [HttpPost]
+    [RequestSizeLimit(3 * 1024 * 1024)]
     [ProducesResponseType<PostResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PostResponse>> Create(WritePostRequest request, CancellationToken cancellationToken)
     {
-        var post = await commands.CreateAsync(User.UserId(), request.Content, cancellationToken);
+        var post = await commands.CreateAsync(User.UserId(), request.Content, request.Image, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = post.Id }, post.ToResponse());
     }
 
@@ -28,13 +29,24 @@ public sealed class PostsController(IPostQueries queries, PostCommands commands,
     public async Task<ActionResult<PostResponse>> Get(Guid id, CancellationToken cancellationToken) =>
         Ok((await queries.GetAsync(User.UserId(), id, cancellationToken)).ToResponse());
 
+    [HttpGet("{id:guid}/image")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Image(Guid id, CancellationToken cancellationToken)
+    {
+        var image = await queries.GetImageAsync(User.UserId(), id, cancellationToken);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(image.Data, image.ContentType);
+    }
+
     [HttpPatch("{id:guid}")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
     [ProducesResponseType<PostResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PostResponse>> Update(Guid id, WritePostRequest request, CancellationToken cancellationToken) =>
-        Ok((await commands.UpdateAsync(User.UserId(), id, request.Content, cancellationToken)).ToResponse());
+    public async Task<ActionResult<PostResponse>> Update(Guid id, EditPostRequest request, CancellationToken cancellationToken) =>
+        Ok((await commands.UpdateAsync(User.UserId(), id, request.Content, request.Image, request.RemoveImage, cancellationToken)).ToResponse());
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

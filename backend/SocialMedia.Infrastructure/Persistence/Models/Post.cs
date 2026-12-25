@@ -10,6 +10,8 @@ public sealed class Post
     public Guid AuthorId { get; set; }
     public AppUser Author { get; set; } = null!;
     public string Content { get; set; } = string.Empty;
+    public byte[]? ImageData { get; set; }
+    public string? ImageContentType { get; set; }
     public bool IsHidden { get; set; }
     public bool IsPinned { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

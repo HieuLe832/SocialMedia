@@ -7,6 +7,7 @@ import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
 import type { Bookmark, Comment, Post, UserSummary } from "../api/types";
 import { useAuth } from "../app/auth";
+import { PostForm, PostPhoto, type PostInput } from "./post-images";
 import {
   Avatar,
   Confirm,
@@ -23,8 +24,8 @@ import {
 
 export function Composer() {
   const { session } = useAuth();
-  const create = useAction((content: string) =>
-    api.write<Post>("/posts", "POST", { content }),
+  const create = useAction((input: PostInput) =>
+    api.write<Post>("/posts", "POST", input),
   );
   return (
     <section className="panel composer" id="composer">
@@ -35,13 +36,9 @@ export function Composer() {
           <small>Hôm nay bạn đang nghĩ gì?</small>
         </div>
       </div>
-      <TextForm
-        label="Nội dung bài viết"
-        placeholder="Viết suy nghĩ của bạn…"
-        max={3000}
+      <PostForm
         pending={create.isPending}
         error={create.error}
-        action="Đăng bài"
         submit={create.mutateAsync}
       />
     </section>
@@ -144,7 +141,7 @@ export function PostCard({
     api.write(path + "/bookmark", value ? "PUT" : "DELETE"),
   );
   const edit = useAction(
-    (content: string) => api.write<Post>(path, "PATCH", { content }),
+    (input: PostInput) => api.write<Post>(path, "PATCH", input),
     () => setPanel(null),
   );
   const remove = useAction(
@@ -213,18 +210,18 @@ export function PostCard({
         </details>
       </header>
       {panel === "edit" ? (
-        <TextForm
-          initial={post.content}
-          label="Chỉnh sửa bài viết"
-          max={3000}
-          action="Lưu thay đổi"
+        <PostForm
+          post={post}
           pending={edit.isPending}
           error={edit.error}
           submit={edit.mutateAsync}
           cancel={() => setPanel(null)}
         />
       ) : (
-        <p className="post-content">{post.content}</p>
+        <>
+          <p className="post-content">{post.content}</p>
+          {post.hasImage && <PostPhoto post={post} />}
+        </>
       )}
       <div className="post-stats">
         <button

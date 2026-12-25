@@ -5,6 +5,7 @@ import { MachIcon } from "./MachIcon";
 import { api } from "../api/client";
 import { useAction } from "../api/queries";
 import type { UserSummary } from "../api/types";
+import defaultAvatars from "../assets/default-avatars.webp";
 
 export function Avatar({
   user,
@@ -24,6 +25,13 @@ export function Avatar({
   const hue =
     Array.from(user.username).reduce((total, c) => total + c.charCodeAt(0), 0) %
     360;
+  const avatarIndex =
+    (Array.from(user.id || user.username).reduce(
+      (hash, character) => Math.imul(31, hash) + character.charCodeAt(0),
+      0,
+    ) >>>
+      0) %
+    16;
   return (
     <span
       className="avatar"
@@ -42,7 +50,17 @@ export function Avatar({
           onError={() => setFailed(user.avatarUrl)}
         />
       ) : (
-        letters
+        <>
+          {letters}
+          <span
+            className="avatar-illustration"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url(${defaultAvatars})`,
+              backgroundPosition: `${(avatarIndex % 4) * (100 / 3)}% ${Math.floor(avatarIndex / 4) * (100 / 3)}%`,
+            }}
+          />
+        </>
       )}
     </span>
   );

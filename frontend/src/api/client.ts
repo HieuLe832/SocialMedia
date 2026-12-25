@@ -61,6 +61,8 @@ export class ApiClient {
     path: string,
     init: RequestInit = {},
     token?: string,
+    readResponse: (response: Response) => Promise<T> = (response) =>
+      response.json() as Promise<T>,
   ): Promise<T> {
     const read = !init.method || init.method === "GET";
     const key = path.split("?")[0];
@@ -134,7 +136,7 @@ export class ApiClient {
       );
     }
     if (response.status === 204) return undefined as T;
-    return response.json() as Promise<T>;
+    return readResponse(response);
   }
 
   async login(input: { login: string; password: string }) {
@@ -194,10 +196,14 @@ export class ApiClient {
     this.clear();
   }
 
-  async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  async request<T>(
+    path: string,
+    init: RequestInit = {},
+    readResponse?: (response: Response) => Promise<T>,
+  ): Promise<T> {
     const session = this.session;
     try {
-      return await this.send<T>(path, init, session?.accessToken);
+      return await this.send<T>(path, init, session?.accessToken, readResponse);
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401 || !session)
         throw error;
@@ -207,12 +213,16 @@ export class ApiClient {
           ? this.session
           : await this.refresh();
       if (!renewed || renewed.user.id !== session.user.id) throw error;
-      return this.send<T>(path, init, renewed.accessToken);
+      return this.send<T>(path, init, renewed.accessToken, readResponse);
     }
   }
 
   get<T>(path: string, signal?: AbortSignal) {
     return this.request<T>(path, { signal });
+  }
+
+  getImage(path: string, signal?: AbortSignal) {
+    return this.request<Blob>(path, { signal }, (response) => response.blob());
   }
 
   write<T = void>(path: string, method: string, body?: unknown) {

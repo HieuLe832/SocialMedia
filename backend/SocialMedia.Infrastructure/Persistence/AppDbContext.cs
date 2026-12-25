@@ -53,6 +53,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.ToTable("Posts", table => table.HasCheckConstraint("CK_Posts_ContentNotBlank", "length(btrim(\"Content\")) > 0"));
             entity.HasKey(post => post.Id);
             entity.Property(post => post.Content).HasMaxLength(Post.MaxContentLength).IsRequired();
+            entity.Property(post => post.ImageContentType).HasMaxLength(16);
             entity.HasIndex(post => new { post.AuthorId, post.CreatedAt, post.Id }).IsDescending(false, true, true);
             entity.HasIndex(post => new { post.CreatedAt, post.Id }).IsDescending();
             entity.HasIndex(post => post.AuthorId).IsUnique().HasFilter("\"IsPinned\" = TRUE");

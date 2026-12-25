@@ -55,6 +55,7 @@ export interface Post {
   isBookmarkedByMe: boolean;
   bookmarkedAt: string | null;
   isPinned: boolean;
+  hasImage: boolean;
 }
 export interface Bookmark {
   post: Post;

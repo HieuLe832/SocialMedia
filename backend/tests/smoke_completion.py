@@ -192,10 +192,10 @@ def main():
     for path, method in expected:
         assert document["paths"][API + path][method]["security"] == [{"Bearer": []}]
     count = sum(method in {"get", "post", "put", "patch", "delete"} for methods in document["paths"].values() for method in methods)
-    assert count == 50, f"Expected 50 OpenAPI routes, got {count}"
+    assert count == 51, f"Expected 51 OpenAPI routes, got {count}"
     for client, token in [(alice, alice_token), (bob, bob_token), (moderator, moderator_token)]:
         client.request("POST", API + "/auth/logout", 204, token=token, headers=CSRF)
-    print("PASS: final 18 routes, block/unblock, private notification inbox, role-based moderation, pin/search/suggestions, chats and read state; 50 OpenAPI operations")
+    print("PASS: final 18 routes, block/unblock, private notification inbox, role-based moderation, pin/search/suggestions, chats and read state; 51 OpenAPI operations")
 
 
 if __name__ == "__main__":

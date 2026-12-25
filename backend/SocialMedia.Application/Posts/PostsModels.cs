@@ -11,7 +11,10 @@ public sealed record PostResult(Guid Id,
     bool IsLikedByMe,
     int CommentCount,
     DateTimeOffset? BookmarkedAt,
-    bool IsPinned);
+    bool IsPinned,
+    bool HasImage);
+
+public sealed record PostImage(byte[] Data, string ContentType);
 
 public sealed record PostPageResult(IReadOnlyList<PostResult> Items, string? NextCursor);
 

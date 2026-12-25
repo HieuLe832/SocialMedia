@@ -31,6 +31,7 @@ const routes = [
   "/posts",
   "/posts/search",
   "/posts/{id}",
+  "/posts/{id}/image",
   "/posts/{id}/like",
   "/posts/{id}/likes",
   "/posts/{id}/comments",

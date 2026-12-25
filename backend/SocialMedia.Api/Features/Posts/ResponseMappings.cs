@@ -9,7 +9,7 @@ internal static class ResponseMappings
         new(value.Id, value.Username, value.DisplayName, value.AvatarUrl);
 
     public static PostResponse ToResponse(this PostResult value) =>
-        new(value.Id, value.Author.ToResponse(), value.Content, value.CreatedAt, value.UpdatedAt, value.LikeCount, value.IsLikedByMe, value.CommentCount, value.BookmarkedAt, value.IsPinned);
+        new(value.Id, value.Author.ToResponse(), value.Content, value.CreatedAt, value.UpdatedAt, value.LikeCount, value.IsLikedByMe, value.CommentCount, value.BookmarkedAt, value.IsPinned, value.HasImage);
 
     public static PostPageResponse ToResponse(this PostPageResult value) =>
         new(value.Items.Select(item => item.ToResponse()).ToArray(), value.NextCursor);

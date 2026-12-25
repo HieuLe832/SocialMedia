@@ -341,7 +341,7 @@ export function SystemPage() {
             <div>
               <MachIcon name="api" size={25} />
               <span>
-                <strong>50</strong> REST operations
+                <strong>51</strong> REST operations
               </span>
             </div>
             <div>

@@ -14,6 +14,46 @@ public sealed class PostTests : ApiTest
     protected override DbCommandInterceptor CommandInterceptor => commandCounter;
 
     [Fact]
+    public async Task Post_image_can_be_replaced_removed_and_only_read_with_post_visibility()
+    {
+        var (owner, alice, _) = await Register("image_alice");
+        var (_, bob, _) = await Register("image_bob");
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/wN8AAAAASUVORK5CYII=");
+        var webp = Convert.FromHexString("524946460000000057454250");
+        await Expect(alice, "POST", "/posts", 400, new WritePostRequest("invalid", new byte[16]));
+        await Expect(alice, "POST", "/posts", 400, new WritePostRequest("large", new byte[2 * 1024 * 1024 + 1]));
+        var post = await Json<PostResponse>(alice, "POST", "/posts", 201, new WritePostRequest("photo", png));
+        Assert.True(post.HasImage);
+        var path = $"/posts/{post.Id}";
+        await Expect(Client(), "GET", path + "/image", 401);
+        using (var image = await Send(bob, "GET", path + "/image", 200))
+        {
+            Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+            Assert.Equal("nosniff", Assert.Single(image.Headers.GetValues("X-Content-Type-Options")));
+            Assert.True(image.Headers.CacheControl!.NoStore);
+            Assert.Equal(png, await image.Content.ReadAsByteArrayAsync());
+        }
+        await Expect(bob, "PATCH", path, 403, new EditPostRequest("replace", webp));
+        Assert.True((await Json<PostResponse>(alice, "PATCH", path, 200, new WritePostRequest("new caption"))).HasImage);
+        Assert.Equal(png, await alice.GetByteArrayAsync(Api + path + "/image"));
+        Assert.True((await Json<PostResponse>(alice, "PATCH", path, 200, new EditPostRequest("replace", webp))).HasImage);
+        using (var image = await Send(bob, "GET", path + "/image", 200))
+        {
+            Assert.Equal("image/webp", image.Content.Headers.ContentType!.MediaType);
+            Assert.Equal(webp, await image.Content.ReadAsByteArrayAsync());
+        }
+        await Expect(bob, "PUT", $"/users/{owner.Id}/block", 204);
+        await Expect(bob, "GET", path + "/image", 404);
+        await Expect(bob, "DELETE", $"/users/{owner.Id}/block", 204);
+        Assert.False((await Json<PostResponse>(alice, "PATCH", path, 200, new EditPostRequest("remove", RemoveImage: true))).HasImage);
+        await Expect(alice, "GET", path + "/image", 404);
+        await Expect(alice, "PATCH", path, 200, new EditPostRequest("restore", png));
+        await InDb(db => db.Posts.Where(item => item.Id == post.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.IsHidden, true)));
+        await Expect(bob, "GET", path + "/image", 404);
+    }
+
+    [Fact]
     public async Task Feed_and_detail_filter_counts_and_current_viewer_state_in_sql()
     {
         var (account, alice, _) = await Register("counts_alice");

@@ -9,18 +9,24 @@ namespace SocialMedia.Infrastructure.Posts;
 
 internal sealed class EfPostWrites(AppDbContext db, Visibility visibility) : IPostWrites
 {
-    public async Task CreateAsync(Guid authorId, Guid postId, string content, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task CreateAsync(Guid authorId, Guid postId, string content, PostImage? image, DateTimeOffset now, CancellationToken cancellationToken)
     {
         using var layerActivity = LayerActivity.Start("EfPostWrites.CreateAsync");
-        db.Posts.Add(new Post { Id = postId, AuthorId = authorId, Content = content, CreatedAt = now });
+        db.Posts.Add(new Post { Id = postId, AuthorId = authorId, Content = content, CreatedAt = now,
+            ImageData = image?.Data, ImageContentType = image?.ContentType });
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateAsync(Guid viewerId, Guid postId, string content, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task UpdateAsync(Guid viewerId, Guid postId, string content, PostImage? image, bool removeImage, DateTimeOffset now, CancellationToken cancellationToken)
     {
         using var layerActivity = LayerActivity.Start("EfPostWrites.UpdateAsync");
-        var changed = await visibility.Posts(viewerId).Where(post => post.Id == postId && post.AuthorId == viewerId)
-            .ExecuteUpdateAsync(update => update.SetProperty(post => post.Content, content)
+        var posts = visibility.Posts(viewerId).Where(post => post.Id == postId && post.AuthorId == viewerId);
+        var changed = image is not null || removeImage
+            ? await posts.ExecuteUpdateAsync(update => update.SetProperty(post => post.Content, content)
+                .SetProperty(post => post.UpdatedAt, now)
+                .SetProperty(post => post.ImageData, image == null ? null : image.Data)
+                .SetProperty(post => post.ImageContentType, image == null ? null : image.ContentType), cancellationToken)
+            : await posts.ExecuteUpdateAsync(update => update.SetProperty(post => post.Content, content)
                 .SetProperty(post => post.UpdatedAt, now), cancellationToken);
         if (changed == 0)
             await ThrowWriteFailureAsync(viewerId, postId, cancellationToken);

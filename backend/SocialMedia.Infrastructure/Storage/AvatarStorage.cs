@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SocialMedia.Application;
 using SocialMedia.Application.Users;
+using SocialMedia.Domain.Content;
 
 namespace SocialMedia.Infrastructure.Storage;
 
@@ -83,14 +84,11 @@ internal sealed class AvatarStorage(string directory, ILogger<AvatarStorage> log
     private static UseCaseException InvalidSize() =>
         new(ErrorKind.Validation, "Avatar must be a JPEG, PNG or WebP image of at most 2 MB.");
 
-    private static string? DetectExtension(ReadOnlySpan<byte> header)
+    private static string? DetectExtension(ReadOnlySpan<byte> header) => ImageFormat.DetectContentType(header) switch
     {
-        if (header[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
-            return ".png";
-        if (header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff)
-            return ".jpg";
-        if (header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8))
-            return ".webp";
-        return null;
-    }
+        "image/png" => ".png",
+        "image/jpeg" => ".jpg",
+        "image/webp" => ".webp",
+        _ => null
+    };
 }

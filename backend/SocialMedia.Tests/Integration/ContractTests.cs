@@ -13,7 +13,7 @@ public sealed class ContractTests : ApiTest
             ["/auth/register"] = "post", ["/auth/login"] = "post", ["/auth/refresh"] = "post", ["/auth/logout"] = "post",
             ["/auth/sessions"] = "get", ["/auth/sessions/{id}"] = "delete", ["/auth/password"] = "put",
             ["/users/me"] = "get patch", ["/users/{id}"] = "get", ["/users"] = "get", ["/users/me/avatar"] = "put",
-            ["/posts"] = "post", ["/feed"] = "get", ["/posts/{id}"] = "get patch delete", ["/users/{id}/posts"] = "get",
+            ["/posts"] = "post", ["/feed"] = "get", ["/posts/{id}"] = "get patch delete", ["/posts/{id}/image"] = "get", ["/users/{id}/posts"] = "get",
             ["/posts/{id}/like"] = "put delete", ["/posts/{id}/likes"] = "get",
             ["/posts/{id}/comments"] = "get post", ["/comments/{id}"] = "patch delete",
             ["/posts/{id}/bookmark"] = "put delete", ["/users/me/bookmarks"] = "get",
@@ -34,7 +34,7 @@ public sealed class ContractTests : ApiTest
         Assert.Equal("bearer", document.RootElement.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         var actualRoutes = paths.EnumerateObject().SelectMany(path => path.Value.EnumerateObject().Where(operation => verbs.Contains(operation.Name)).Select(operation => (path.Name, operation.Name))).ToHashSet();
         var expectedRoutes = expected.SelectMany(path => path.Value.Split(' ').Select(method => (Api + path.Key, method))).ToHashSet();
-        Assert.Equal(50, actualRoutes.Count);
+        Assert.Equal(51, actualRoutes.Count);
         Assert.Equal(expectedRoutes.Order(), actualRoutes.Order());
         Assert.Equal(4, actualRoutes.Count(route => anonymous.Contains(route.Item1[Api.Length..])));
         foreach (var (path, methods) in expected)
