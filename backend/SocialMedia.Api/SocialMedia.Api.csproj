@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="AvatarSkins/*.webp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../SocialMedia.Infrastructure/SocialMedia.Infrastructure.csproj" />
     <ProjectReference Include="../SocialMedia.Application/SocialMedia.Application.csproj" />
     <InternalsVisibleTo Include="SocialMedia.Tests" />

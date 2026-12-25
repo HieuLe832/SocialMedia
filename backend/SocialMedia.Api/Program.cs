@@ -280,6 +280,16 @@ if (app.Environment.IsDevelopment())
 Directory.CreateDirectory(avatarDirectory);
 app.UseStaticFiles(new StaticFileOptions
 {
+    FileProvider = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "AvatarSkins")),
+    RequestPath = AvatarCommands.SkinUrlPrefix.TrimEnd('/'),
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Context.Response.Headers.CacheControl = "public, max-age=86400";
+    }
+});
+app.UseStaticFiles(new StaticFileOptions
+{
     FileProvider = new PhysicalFileProvider(avatarDirectory),
     RequestPath = AvatarCommands.UrlPrefix.TrimEnd('/'),
     OnPrepareResponse = context =>

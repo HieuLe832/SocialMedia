@@ -15,4 +15,6 @@ public sealed record UpdateProfileRequest(
     [StringLength(80, MinimumLength = 1)] string? DisplayName,
     [StringLength(500)] string? Bio);
 
+public sealed record AvatarSkinRequest([Required, StringLength(32)] string Skin);
+
 public sealed record PageResponse<T>(IReadOnlyList<T> Items, int Page, int PageSize, bool HasMore);

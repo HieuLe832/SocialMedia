@@ -14,7 +14,8 @@ public sealed class RequestSummaryMiddleware(RequestDelegate next, ILogger<Reque
         using var scope = logger.BeginScope(new Dictionary<string, object?> { ["TraceId"] = traceId });
         var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         route = route is not null ? "/" + route.TrimStart('/') :
-            context.Request.Path.StartsWithSegments("/uploads/avatars") ? "/uploads/avatars/{file}" : "unmatched";
+            context.Request.Path.StartsWithSegments("/uploads/avatars") ? "/uploads/avatars/{file}" :
+            context.Request.Path.StartsWithSegments("/uploads/avatar-skins") ? "/uploads/avatar-skins/{file}" : "unmatched";
         var method = context.Request.Method;
         if (method is not ("GET" or "HEAD" or "POST" or "PUT" or "PATCH" or "DELETE" or "OPTIONS"))
             method = "OTHER";

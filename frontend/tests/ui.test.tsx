@@ -78,7 +78,7 @@ afterEach(() => {
   api.clear();
 });
 
-it("uses a mascot avatar when a stored avatar is a one-pixel placeholder", () => {
+it("uses a block character avatar when a stored avatar is a one-pixel placeholder", () => {
   const { container } = render(
     <Avatar user={{ ...user, avatarUrl: "/uploads/avatars/pixel.png" }} />,
   );
@@ -87,6 +87,36 @@ it("uses a mascot avatar when a stored avatar is a one-pixel placeholder", () =>
   fireEvent.load(avatar);
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelector(".avatar-illustration")).toBeTruthy();
+});
+
+it("previews and saves a skin in profile settings", async () => {
+  api.setSession(login);
+  let account = { ...user, avatarUrl: null as string | null };
+  vi.spyOn(api, "get").mockImplementation(async (path) =>
+    path === "/users/me" ? account : { items: [], unreadCount: 0 },
+  );
+  const write = vi.spyOn(api, "write").mockImplementation(async () => {
+    account = { ...account, avatarUrl: "/uploads/avatar-skins/robot.webp" };
+    return account;
+  });
+  renderApp("/settings");
+  const studio = within(
+    await screen.findByRole("region", { name: "Ảnh đại diện" }),
+  );
+  fireEvent.click(studio.getByRole("button", { name: "Robot" }));
+  expect(
+    studio.getByRole("button", { name: "Robot", pressed: true }),
+  ).toBeTruthy();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(studio.getByRole("button", { name: "Lưu avatar" }));
+  await studio.findByText("Đã cập nhật ảnh đại diện.");
+  expect(write).toHaveBeenCalledWith("/users/me/avatar/skin", "PUT", {
+    skin: "robot",
+  });
+  expect(api.session?.user.avatarUrl).toBe("/uploads/avatar-skins/robot.webp");
+  expect(
+    studio.getByRole("button", { name: "Robot", pressed: true }),
+  ).toBeTruthy();
 });
 
 it("redirects guests to login and supports navigation to registration", async () => {

@@ -47,7 +47,7 @@ public sealed class TrafficLimits(IConfiguration configuration, IProblemDetailsS
             ("POST", "api/v1/posts") => ("Posts", 20, 1, false),
             ("POST", "api/v1/posts/{id:guid}/comments") => ("Comments", 40, 1, false),
             ("POST", "api/v1/conversations/{id:guid}/messages") => ("Messages", 60, 1, false),
-            ("PUT", "api/v1/users/me/avatar") => ("Avatar", 5, 1, false),
+            ("PUT", "api/v1/users/me/avatar" or "api/v1/users/me/avatar/skin") => ("Avatar", 5, 1, false),
             ("POST", "api/v1/reports") => ("Reports", 10, 10, false),
             _ => null
         };

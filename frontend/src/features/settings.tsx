@@ -24,6 +24,12 @@ import type {
 } from "../api/types";
 import { useAuth } from "../app/auth";
 import {
+  avatarSkinFromUrl,
+  avatarSkins,
+  avatarSkinUrl,
+  type AvatarSkin,
+} from "../components/avatar-skins";
+import {
   Avatar,
   Empty,
   ErrorState,
@@ -250,38 +256,9 @@ function ProfileForm({ account }: { account: Account }) {
       }),
     api.updateAccount.bind(api),
   );
-  const upload = useAction((file: File) => {
-    const data = new FormData();
-    data.append("image", file);
-    return api.request<Account>("/users/me/avatar", {
-      method: "PUT",
-      body: data,
-    });
-  }, api.updateAccount.bind(api));
-  const { session } = useAuth();
   return (
     <>
-      <div className="row avatar-settings">
-        <Avatar user={session!.user} size={64} />
-        <div>
-          <label className="btn secondary file-button">
-            <ImagePlus size={18} /> Đổi ảnh đại diện
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={upload.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) upload.mutate(file);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <small>Ảnh JPG, PNG hoặc WebP • tối đa 2 MB</small>
-        </div>
-      </div>
-      <ErrorState error={upload.error} />
-      {upload.isSuccess && <p className="success">Đã cập nhật ảnh đại diện.</p>}
+      <AvatarSettings />
       <form
         className="settings-form"
         onSubmit={(event) => {
@@ -329,6 +306,116 @@ function ProfileForm({ account }: { account: Account }) {
         </button>
       </form>
     </>
+  );
+}
+
+function AvatarSettings() {
+  const { session } = useAuth();
+  const user = session!.user;
+  const currentSkin = avatarSkinFromUrl(user.avatarUrl);
+  const [draft, setDraft] = useState<AvatarSkin | null>(null);
+  const selectedSkin = draft ?? currentSkin;
+  const save = useAction(
+    (value: AvatarSkin | File) => {
+      if (typeof value === "string")
+        return api.write<Account>("/users/me/avatar/skin", "PUT", {
+          skin: value,
+        });
+      const data = new FormData();
+      data.append("image", value);
+      return api.request<Account>("/users/me/avatar", {
+        method: "PUT",
+        body: data,
+      });
+    },
+    (account) => {
+      api.updateAccount(account);
+      setDraft(null);
+    },
+  );
+  return (
+    <section className="avatar-studio" aria-label="Ảnh đại diện">
+      <div className="avatar-studio-header">
+        <Avatar
+          user={draft ? { ...user, avatarUrl: avatarSkinUrl(draft) } : user}
+          size={88}
+        />
+        <div>
+          <h3>Avatar</h3>
+          <small>
+            {draft ? "Xem trước avatar mới" : "Ảnh đại diện hiện tại"}
+          </small>
+          <label className="btn secondary file-button">
+            <ImagePlus size={16} /> Tải ảnh riêng
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={save.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) {
+                  setDraft(null);
+                  save.mutate(file);
+                }
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <small>JPG, PNG hoặc WebP • tối đa 2 MB</small>
+        </div>
+      </div>
+      <h4>Chọn skin</h4>
+      <div className="avatar-skin-grid">
+        {avatarSkins.map((skin) => (
+          <button
+            type="button"
+            className="avatar-skin-card"
+            key={skin.id}
+            aria-pressed={selectedSkin === skin.id}
+            disabled={save.isPending}
+            onClick={() => {
+              save.reset();
+              setDraft(skin.id === currentSkin ? null : skin.id);
+            }}
+          >
+            <img src={avatarSkinUrl(skin.id)} alt="" />
+            <span>{skin.name}</span>
+            {selectedSkin === skin.id && (
+              <span className="avatar-skin-check" aria-hidden="true">
+                <Check size={13} />
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="avatar-studio-actions">
+        <button
+          className="btn primary"
+          disabled={!draft || draft === currentSkin || save.isPending}
+          onClick={() => draft && save.mutate(draft)}
+        >
+          {save.isPending ? "Đang lưu…" : "Lưu avatar"}
+        </button>
+        {draft && (
+          <button
+            className="btn secondary"
+            disabled={save.isPending}
+            onClick={() => {
+              setDraft(null);
+              save.reset();
+            }}
+          >
+            Hủy
+          </button>
+        )}
+      </div>
+      <ErrorState error={save.error} />
+      {save.isSuccess && (
+        <p className="success" role="status">
+          Đã cập nhật ảnh đại diện.
+        </p>
+      )}
+    </section>
   );
 }
 

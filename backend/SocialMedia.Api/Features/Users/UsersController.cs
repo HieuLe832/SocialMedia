@@ -61,4 +61,11 @@ public sealed class UsersController(IProfileQueries queries, ProfileCommands pro
         await using var stream = image.OpenReadStream();
         return Ok((await avatars.UpdateAsync(User.UserId(), stream, image.Length, cancellationToken)).ToResponse());
     }
+
+    [HttpPut("me/avatar/skin")]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AccountResponse>> SelectAvatarSkin(AvatarSkinRequest request) =>
+        Ok((await avatars.SetSkinAsync(User.UserId(), request.Skin)).ToResponse());
 }

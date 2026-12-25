@@ -291,7 +291,7 @@ label small {
 .avatar-illustration {
   position: absolute;
   inset: 0;
-  background-size: 400% 400%;
+  background-size: cover;
   background-repeat: no-repeat;
 }
 .avatar img {
@@ -1117,12 +1117,88 @@ label small {
 .settings-form .btn {
   margin-top: 4px;
 }
-.avatar-settings {
-  gap: 12px;
-}
-.avatar-settings > div {
+.avatar-studio {
   display: grid;
-  gap: 7px;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar-studio-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.avatar-studio-header > div {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.avatar-studio h3,
+.avatar-studio h4 {
+  margin: 0;
+}
+.avatar-studio h4 {
+  font-size: 13px;
+}
+.avatar-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.avatar-skin-card {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  gap: 5px;
+  padding: 4px 4px 7px;
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  min-width: 0;
+}
+.avatar-skin-card:hover {
+  background: var(--accent-light);
+}
+.avatar-skin-card[aria-pressed="true"] {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+  background: #eef3fb;
+}
+.avatar-skin-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.avatar-skin-card .avatar-skin-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: 50%;
+  background: var(--focus-ring);
+  color: white;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+}
+.avatar-studio-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 420px) {
+  .avatar-skin-card {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .avatar-skin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .file-button {
   position: relative;

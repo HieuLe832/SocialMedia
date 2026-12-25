@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a small Vietnamese demo community with original cartoon avatars and illustrated posts."""
+"""Create a small Vietnamese demo community with block character skins and illustrated posts."""
 
 import argparse
 import base64
@@ -16,25 +16,25 @@ ASSETS = Path(__file__).resolve().parents[1] / "demo-assets"
 PEOPLE = [
     (
         "meocaphe", "Mèo Cà Phê", "Online sau khi có caffeine ☕",
-        "avatar-cat.webp",
+        "sunny",
         "morning-coffee.webp",
         "Nạp mana bằng cà phê trước khi online 😸",
     ),
     (
         "saolangthang", "Sao Lang Thang", "Đi đâu cũng kiếm điểm check-in.",
-        "avatar-star.webp",
+        "explorer",
         "dalat-road.webp",
         "Side quest hôm nay: ngắm bình minh Đà Lạt. 🌄",
     ),
     (
         "macudem", "Ma Cú Đêm", "Thường xuất hiện sau 12 giờ.",
-        "avatar-ghost.webp",
+        "gamer",
         "evening-desk.webp",
         "Setup chill xong rồi, tối nay ai online với mình không? 👻",
     ),
     (
         "dinoanvat", "Dino Ăn Vặt", "Nhiệm vụ chính: tìm đồ ăn ngon.",
-        "avatar-dino.webp",
+        "forest",
         "spring-rolls.webp",
         "Dino tìm được món ngon mới. Ai ăn thử không? 🦖",
     ),
@@ -69,16 +69,6 @@ class DemoApi:
     def login(self, username, password):
         return self.request("/auth/login", "POST", {"login": username, "password": password})
 
-    def upload_avatar(self, token, image):
-        boundary = secrets.token_hex(16)
-        header = (
-            f"--{boundary}\r\n"
-            'Content-Disposition: form-data; name="image"; filename="avatar.webp"\r\n'
-            "Content-Type: image/webp\r\n\r\n"
-        ).encode("ascii")
-        body = header + image + f"\r\n--{boundary}--\r\n".encode("ascii")
-        self.request("/users/me/avatar", "PUT", body, token, f"multipart/form-data; boundary={boundary}")
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -91,7 +81,6 @@ def main():
         name: base64.b64encode((ASSETS / name).read_bytes()).decode("ascii")
         for _, _, _, _, name, _ in PEOPLE
     }
-    avatars = {name: (ASSETS / name).read_bytes() for _, _, _, name, _, _ in PEOPLE}
     api = DemoApi(args.base_url, args.ca_file)
     viewer = None
     if args.follow_as:
@@ -112,7 +101,7 @@ def main():
         accounts.append(account)
         token = account["accessToken"]
         api.request("/users/me", "PATCH", {"bio": bio}, token)
-        api.upload_avatar(token, avatars[avatar])
+        api.request("/users/me/avatar/skin", "PUT", {"skin": avatar}, token)
         post = api.request("/posts", "POST", {"content": caption, "image": photos[photo]}, token)
         if not post["hasImage"]:
             raise SystemExit("The API did not store the photo. Update the application and database.")

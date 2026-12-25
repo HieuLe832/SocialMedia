@@ -17,6 +17,7 @@ const routes = [
   "/users",
   "/users/me",
   "/users/me/avatar",
+  "/users/me/avatar/skin",
   "/users/me/bookmarks",
   "/users/me/pinned-post",
   "/users/me/blocks",

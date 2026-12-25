@@ -11,6 +11,23 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
 {
     public const long MaxFileSize = 2 * 1024 * 1024;
     public const string UrlPrefix = "/uploads/avatars/";
+    public const string SkinUrlPrefix = "/uploads/avatar-skins/";
+
+    public async Task<AccountResult> SetSkinAsync(Guid id, string skin)
+    {
+        using var layerActivity = LayerActivity.Start("AvatarCommands.SetSkinAsync");
+        if (skin is not ("sunny" or "skater" or "gamer" or "explorer" or "robot" or "astronaut" or "forest" or "street"))
+            throw new UseCaseException(ErrorKind.Validation, "Unknown avatar skin.");
+
+        var snapshot = await accounts.GetActiveAsync(id);
+        var url = SkinUrlPrefix + skin + ".webp";
+        if (snapshot.Account.AvatarUrl == url)
+            return snapshot.Account;
+
+        var result = await accounts.SetAvatarAsync(id, snapshot.Version, url);
+        storage.Delete(snapshot.Account.AvatarUrl);
+        return result;
+    }
 
     public async Task<AccountResult> UpdateAsync(Guid id, Stream image, long length, CancellationToken cancellationToken)
     {

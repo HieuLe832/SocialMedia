@@ -269,4 +269,36 @@ public sealed class AuthProfileTests : ApiTest
         Assert.Equal(System.Net.HttpStatusCode.NotFound, old.StatusCode);
         Assert.Equal(second.AvatarUrl, (await InDb(db => db.Users.SingleAsync())).AvatarUrl);
     }
+
+    [Fact]
+    public async Task Avatar_skin_is_persisted_shared_and_can_be_replaced_by_an_upload()
+    {
+        var (a, alice, _) = await Register("alice");
+        var (_, bob, _) = await Register("bob");
+        foreach (var skin in new[] { "sunny", "skater", "gamer", "explorer", "robot", "astronaut", "forest", "street" })
+        {
+            using var response = await Client().GetAsync($"/uploads/avatar-skins/{skin}.webp");
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("image/webp", response.Content.Headers.ContentType?.MediaType);
+        }
+        await Expect(alice, "PUT", "/users/me/avatar/skin", 400, new { skin = "../other" });
+        var selected = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar/skin", 200, new { skin = "robot" });
+        Assert.Equal("/uploads/avatar-skins/robot.webp", selected.AvatarUrl);
+        Assert.Equal(selected.AvatarUrl, (await Json<AccountResponse>(alice, "GET", "/users/me", 200)).AvatarUrl);
+        Assert.Equal(selected.AvatarUrl, (await Json<ProfileResponse>(bob, "GET", $"/users/{a.Id}", 200)).AvatarUrl);
+        var shared = await Json<AccountResponse>(bob, "PUT", "/users/me/avatar/skin", 200, new { skin = "robot" });
+        Assert.Equal(selected.AvatarUrl, shared.AvatarUrl);
+
+        var image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP6sAAAAASUVORK5CYII=");
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(image), "image", "avatar.png");
+        var uploaded = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, form);
+        Assert.Equal(image, await Client().GetByteArrayAsync(uploaded.AvatarUrl));
+        var changed = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar/skin", 200, new { skin = "sunny" });
+        Assert.Equal("/uploads/avatar-skins/sunny.webp", changed.AvatarUrl);
+        using var old = await Client().GetAsync(uploaded.AvatarUrl);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, old.StatusCode);
+        Assert.NotEmpty(await Client().GetByteArrayAsync(shared.AvatarUrl));
+        Assert.Equal(shared.AvatarUrl, (await Json<AccountResponse>(bob, "GET", "/users/me", 200)).AvatarUrl);
+    }
 }
