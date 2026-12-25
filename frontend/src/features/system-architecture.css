@@ -26,11 +26,15 @@
   display: grid;
   grid-template-rows: auto 1fr;
   background-color: var(--system-canvas);
-  background-image: radial-gradient(var(--system-grid) 0.8px, transparent 0.8px);
+  background-image: radial-gradient(
+    var(--system-grid) 0.8px,
+    transparent 0.8px
+  );
   background-size: 20px 20px;
   padding: 18px 5% 18px;
 }
-.architecture-legend, .architecture-legend span {
+.architecture-legend,
+.architecture-legend span {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -62,7 +66,9 @@
   padding: 0 9px;
   background: var(--system-canvas);
   color: #626873;
-  font: 600 11px/1.6 system-ui, sans-serif;
+  font:
+    600 11px/1.6 system-ui,
+    sans-serif;
 }
 .architecture-diagram > svg {
   position: absolute;
@@ -86,8 +92,12 @@
   border-radius: 12px;
   background: var(--control-face);
   color: var(--ink);
-  box-shadow: var(--control-shadow), 0 3px 8px #20242d0b;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  box-shadow:
+    var(--control-shadow),
+    0 3px 8px #20242d0b;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .architecture-node-icon {
   grid-row: span 2;
@@ -121,7 +131,8 @@
   color: var(--muted);
   font-size: 12px;
 }
-.architecture-node:hover, .architecture-node:focus-visible {
+.architecture-node:hover,
+.architecture-node:focus-visible {
   border-color: #626873;
   outline-color: var(--system-pulse);
 }
@@ -170,7 +181,8 @@
   font-size: 18px;
   letter-spacing: -0.6px;
 }
-.architecture-detail p, .architecture-insight p {
+.architecture-detail p,
+.architecture-insight p {
   color: #5f646d;
 }
 .architecture-references {
@@ -212,7 +224,8 @@
   font-size: 13px;
   font-weight: 600;
 }
-.architecture-progress div, .architecture-controls {
+.architecture-progress div,
+.architecture-controls {
   display: flex;
   width: 100%;
   gap: 8px;
@@ -261,7 +274,8 @@
 }
 @media (max-width: 650px) {
   .architecture-panel .system-section-heading,
-  .architecture-detail, .architecture-insight {
+  .architecture-detail,
+  .architecture-insight {
     padding: 17px;
   }
   .architecture-panel h2 {
@@ -314,7 +328,8 @@
   .architecture-node small {
     font-size: clamp(10px, 2.9vw, 12px);
   }
-  .architecture-legend, .architecture-legend code {
+  .architecture-legend,
+  .architecture-legend code {
     font-size: 10px;
     gap: 3px;
   }

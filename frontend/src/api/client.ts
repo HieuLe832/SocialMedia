@@ -1,5 +1,10 @@
 import type { Account, AuthResponse } from "./types";
-import { activityMethod, activityRoute, publishRequestActivity, type RequestActivity } from "./activity";
+import {
+  activityMethod,
+  activityRoute,
+  publishRequestActivity,
+  type RequestActivity,
+} from "./activity";
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -59,9 +64,15 @@ export class ApiClient {
   ): Promise<T> {
     const read = !init.method || init.method === "GET";
     const key = path.split("?")[0];
-    const remaining = Math.ceil(((this.readCooldowns.get(key) ?? 0) - Date.now()) / 1000);
+    const remaining = Math.ceil(
+      ((this.readCooldowns.get(key) ?? 0) - Date.now()) / 1000,
+    );
     if (read && remaining > 0)
-      throw new ApiError(429, `Vui lòng thử lại sau ${remaining} giây.`, remaining);
+      throw new ApiError(
+        429,
+        `Vui lòng thử lại sau ${remaining} giây.`,
+        remaining,
+      );
     if (read) this.readCooldowns.delete(key);
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", "Bearer " + token);
@@ -100,10 +111,17 @@ export class ApiClient {
         .flat()
         .filter((value) => typeof value === "string");
       const rawRetry = response.headers.get("Retry-After");
-      const seconds = rawRetry !== null && /^\d+$/.test(rawRetry) ? Number(rawRetry) : undefined;
+      const seconds =
+        rawRetry !== null && /^\d+$/.test(rawRetry)
+          ? Number(rawRetry)
+          : undefined;
       if (response.status === 429 && seconds !== undefined && seconds > 0) {
         if (read) this.readCooldowns.set(key, Date.now() + seconds * 1000);
-        throw new ApiError(429, `Vui lòng thử lại sau ${seconds} giây.`, seconds);
+        throw new ApiError(
+          429,
+          `Vui lòng thử lại sau ${seconds} giây.`,
+          seconds,
+        );
       }
       throw new ApiError(
         response.status,

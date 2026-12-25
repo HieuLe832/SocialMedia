@@ -19,7 +19,7 @@ function ConnectionIllustration() {
     <div
       className="auth-illustration"
       aria-hidden="true"
-      onPointerMove={event => {
+      onPointerMove={(event) => {
         if (event.pointerType !== "mouse") return;
         const bounds = event.currentTarget.getBoundingClientRect();
         const x = event.clientX - bounds.left - bounds.width / 2;
@@ -32,19 +32,47 @@ function ConnectionIllustration() {
       <svg className="auth-connections" viewBox="0 0 360 200" fill="none">
         {illustrationLinks.map(({ path, color }, index) => (
           <g key={path}>
-            <path d={path} stroke="#babec5" strokeWidth="1.2" strokeDasharray="2.5 4.5" strokeLinecap="round" />
+            <path
+              d={path}
+              stroke="#babec5"
+              strokeWidth="1.2"
+              strokeDasharray="2.5 4.5"
+              strokeLinecap="round"
+            />
             <circle className="auth-packet" r="3.4" fill={color} opacity="0">
-              <animateMotion path={path} dur="3s" begin={`${index * 0.65 - 1.95}s`} repeatCount="indefinite" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="3s" begin={`${index * 0.65 - 1.95}s`} repeatCount="indefinite" />
+              <animateMotion
+                path={path}
+                dur="3s"
+                begin={`${index * 0.65 - 1.95}s`}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;1;1;0"
+                keyTimes="0;0.08;0.92;1"
+                dur="3s"
+                begin={`${index * 0.65 - 1.95}s`}
+                repeatCount="indefinite"
+              />
             </circle>
           </g>
         ))}
       </svg>
-      <span className="auth-illustration-node top-left"><MachIcon name="people" size={46} /></span>
-      <span className="auth-illustration-node top-right"><MachIcon name="chat" size={46} /></span>
-      <span className="auth-illustration-node bottom-left"><MachIcon name="heart" size={44} /></span>
-      <span className="auth-illustration-node bottom-right"><MachIcon name="sparkle" size={44} /></span>
-      <span className="auth-face"><AnimatedFace size={76} gaze={gaze} /></span>
+      <span className="auth-illustration-node top-left">
+        <MachIcon name="people" size={46} />
+      </span>
+      <span className="auth-illustration-node top-right">
+        <MachIcon name="chat" size={46} />
+      </span>
+      <span className="auth-illustration-node bottom-left">
+        <MachIcon name="heart" size={44} />
+      </span>
+      <span className="auth-illustration-node bottom-right">
+        <MachIcon name="sparkle" size={44} />
+      </span>
+      <span className="auth-face">
+        <AnimatedFace size={76} gaze={gaze} />
+      </span>
     </div>
   );
 }

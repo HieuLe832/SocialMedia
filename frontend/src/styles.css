@@ -1,5 +1,11 @@
 :root {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
   color: #242529;
   background: #f5f5f4;
   font-size: 13px;
@@ -94,7 +100,9 @@ select {
   color: var(--ink);
   min-width: 0;
   box-shadow: var(--control-inset);
-  transition: border-color var(--control-transition), box-shadow var(--control-transition);
+  transition:
+    border-color var(--control-transition),
+    box-shadow var(--control-transition);
 }
 input::placeholder,
 textarea::placeholder {
@@ -174,11 +182,15 @@ label small {
   color: white;
   background: linear-gradient(#45484f, #2d2f35);
   border-color: #26282d;
-  box-shadow: 0 1px 2px #20242d26, inset 0 1px 0 #ffffff24;
+  box-shadow:
+    0 1px 2px #20242d26,
+    inset 0 1px 0 #ffffff24;
 }
 .btn.primary:hover:not(:disabled):not(:active) {
   filter: brightness(1.12);
-  box-shadow: 0 2px 5px #20242d26, inset 0 1px 0 #ffffff24;
+  box-shadow:
+    0 2px 5px #20242d26,
+    inset 0 1px 0 #ffffff24;
 }
 .btn.secondary {
   color: var(--accent);
@@ -193,7 +205,9 @@ label small {
   color: white;
   background: linear-gradient(#c6585c, #aa4045);
   border-color: #9b393e;
-  box-shadow: 0 1px 2px #69252826, inset 0 1px 0 #ffffff26;
+  box-shadow:
+    0 1px 2px #69252826,
+    inset 0 1px 0 #ffffff26;
 }
 .btn.danger:hover:not(:disabled) {
   filter: brightness(0.96);
@@ -224,7 +238,12 @@ label small {
   height: 30px;
   flex-shrink: 0;
   color: var(--muted);
-  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), transform var(--control-transition), box-shadow var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition),
+    color var(--control-transition),
+    transform var(--control-transition),
+    box-shadow var(--control-transition);
 }
 .icon-btn:hover:not(:disabled) {
   background: var(--control-hover);
@@ -255,7 +274,9 @@ label small {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 12px;
-  box-shadow: 0 1px 2px #20242d05, 0 3px 8px #20242d03;
+  box-shadow:
+    0 1px 2px #20242d05,
+    0 3px 8px #20242d03;
   min-width: 0;
 }
 .avatar {
@@ -341,7 +362,12 @@ label small {
   color: #474950;
   font-size: 13px;
   font-weight: 550;
-  transition: background var(--control-transition), border-color var(--control-transition), box-shadow var(--control-transition), color var(--control-transition), transform var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition),
+    box-shadow var(--control-transition),
+    color var(--control-transition),
+    transform var(--control-transition);
 }
 .nav-link:hover {
   color: var(--ink);
@@ -454,7 +480,9 @@ label small {
   border-radius: 8px;
   padding: 2px 10px;
   color: #747881;
-  transition: border-color var(--control-transition), box-shadow var(--control-transition);
+  transition:
+    border-color var(--control-transition),
+    box-shadow var(--control-transition);
 }
 .search-field input {
   border: 0;
@@ -584,7 +612,9 @@ label small {
 }
 .post-card {
   padding: 15px 15px 5px;
-  transition: border-color var(--control-transition), box-shadow var(--control-transition);
+  transition:
+    border-color var(--control-transition),
+    box-shadow var(--control-transition);
 }
 .post-header {
   display: flex;
@@ -615,7 +645,9 @@ label small {
   border-radius: var(--control-radius);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background var(--control-transition), border-color var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition);
 }
 .post-menu summary::-webkit-details-marker {
   display: none;
@@ -633,7 +665,9 @@ label small {
   min-width: 174px;
   border: 1px solid var(--border);
   background: white;
-  box-shadow: 0 2px 5px #20242d0d, 0 12px 28px #20242d18;
+  box-shadow:
+    0 2px 5px #20242d0d,
+    0 12px 28px #20242d18;
   padding: 5px;
   border-radius: 10px;
 }
@@ -689,7 +723,12 @@ label small {
   border-radius: var(--control-radius);
   background: #fafafa;
   border: 1px solid #eeeef0;
-  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), transform var(--control-transition), box-shadow var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition),
+    color var(--control-transition),
+    transform var(--control-transition),
+    box-shadow var(--control-transition);
 }
 .post-actions > *:hover:not(:disabled) {
   background: var(--control-hover);
@@ -922,7 +961,12 @@ label small {
   color: #656970;
   font-size: 12px;
   font-weight: 600;
-  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), box-shadow var(--control-transition), transform var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition),
+    color var(--control-transition),
+    box-shadow var(--control-transition),
+    transform var(--control-transition);
 }
 .tabs button:hover {
   background: var(--control-hover);
@@ -1231,13 +1275,21 @@ blockquote {
   box-shadow: 0 3px 6px #20242d06;
 }
 .auth-illustration-node.top-left,
-.auth-illustration-node.bottom-left { left: 15.3%; }
+.auth-illustration-node.bottom-left {
+  left: 15.3%;
+}
 .auth-illustration-node.top-right,
-.auth-illustration-node.bottom-right { left: 84.4%; }
+.auth-illustration-node.bottom-right {
+  left: 84.4%;
+}
 .auth-illustration-node.top-left,
-.auth-illustration-node.top-right { top: 21.5%; }
+.auth-illustration-node.top-right {
+  top: 21.5%;
+}
 .auth-illustration-node.bottom-left,
-.auth-illustration-node.bottom-right { top: 78.5%; }
+.auth-illustration-node.bottom-right {
+  top: 78.5%;
+}
 .auth-face {
   top: 50%;
   left: 50%;
@@ -1261,7 +1313,9 @@ blockquote {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .auth-packet { display: none; }
+  .auth-packet {
+    display: none;
+  }
 }
 .auth-copy h2 {
   font-size: clamp(32px, 3.8vw, 58px);
@@ -1456,7 +1510,10 @@ blockquote {
     flex: 1;
     border-radius: var(--control-radius);
     border: 1px solid transparent;
-    transition: background var(--control-transition), border-color var(--control-transition), transform var(--control-transition);
+    transition:
+      background var(--control-transition),
+      border-color var(--control-transition),
+      transform var(--control-transition);
   }
   .mobile-nav a:active {
     transform: scale(0.94);
@@ -1610,17 +1667,35 @@ blockquote {
   }
 }
 @keyframes content-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes popover-enter {
-  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes icon-pop {
-  0% { transform: scale(0.82); }
-  65% { transform: scale(1.18); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.82);
+  }
+  65% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .main-content > .page-title,
@@ -1637,8 +1712,12 @@ blockquote {
   .conversation-row {
     animation: content-enter 260ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
   }
-  .stack > .post-card:nth-child(2) { animation-delay: 45ms; }
-  .stack > .post-card:nth-child(3) { animation-delay: 90ms; }
+  .stack > .post-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .stack > .post-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
   .post-menu[open] .menu-popover {
     transform-origin: top right;
     animation: popover-enter 170ms cubic-bezier(0.2, 0.75, 0.25, 1);
@@ -1671,7 +1750,9 @@ blockquote {
   }
   .post-card:hover {
     border-color: #d9dadd;
-    box-shadow: 0 3px 10px #20242d08, 0 1px 3px #20242d08;
+    box-shadow:
+      0 3px 10px #20242d08,
+      0 1px 3px #20242d08;
   }
 }
 @media (prefers-reduced-motion: reduce) {

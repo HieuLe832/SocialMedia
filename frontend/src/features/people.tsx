@@ -6,13 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  CalendarDays,
-  Mail,
-  Search,
-  Shield,
-  UserPlus,
-} from "lucide-react";
+import { CalendarDays, Mail, Search, Shield, UserPlus } from "lucide-react";
 import { MachIcon } from "../components/MachIcon";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
@@ -333,7 +327,10 @@ export function SearchPage() {
               </div>
             ))}
           {suggestions.data?.pages[0].items.length === 0 && (
-            <Empty title="Chưa có gợi ý" icon={<MachIcon name="people" size={40} />} />
+            <Empty
+              title="Chưa có gợi ý"
+              icon={<MachIcon name="people" size={40} />}
+            />
           )}
           <LoadMore query={suggestions} />
         </section>

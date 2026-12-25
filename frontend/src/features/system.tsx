@@ -19,11 +19,31 @@ const flows: RequestFlow[] = [
     endpoint: "GET /api/v1/feed",
     result: "200 OK · PostPageResponse",
     steps: [
-      ["Frontend", "Feed / TanStack Query", "Gửi cursor và limit qua ApiClient, kèm Bearer token."],
-      ["API", "PostsController.Feed", "Xác thực JWT và session, kiểm tra tham số rồi lấy viewer ID."],
-      ["Application", "IPostQueries.FeedAsync", "Port định nghĩa hợp đồng đọc bảng tin."],
-      ["Infrastructure", "EfPostQueries + Visibility", "Lọc bài viết nhìn thấy của bản thân và người đang theo dõi, tính like/comment/bookmark."],
-      ["PostgreSQL", "SQL projection", "Sắp xếp CreatedAt, Id giảm dần và đọc thêm một dòng để tạo cursor tiếp theo."],
+      [
+        "Frontend",
+        "Feed / TanStack Query",
+        "Gửi cursor và limit qua ApiClient, kèm Bearer token.",
+      ],
+      [
+        "API",
+        "PostsController.Feed",
+        "Xác thực JWT và session, kiểm tra tham số rồi lấy viewer ID.",
+      ],
+      [
+        "Application",
+        "IPostQueries.FeedAsync",
+        "Port định nghĩa hợp đồng đọc bảng tin.",
+      ],
+      [
+        "Infrastructure",
+        "EfPostQueries + Visibility",
+        "Lọc bài viết nhìn thấy của bản thân và người đang theo dõi, tính like/comment/bookmark.",
+      ],
+      [
+        "PostgreSQL",
+        "SQL projection",
+        "Sắp xếp CreatedAt, Id giảm dần và đọc thêm một dòng để tạo cursor tiếp theo.",
+      ],
     ],
   },
   {
@@ -32,11 +52,27 @@ const flows: RequestFlow[] = [
     result: "201 Created · PostResponse",
     steps: [
       ["Frontend", "Post composer", "Gửi nội dung bài viết qua ApiClient."],
-      ["API", "PostsController.Create", "Xác thực người dùng, kiểm tra WritePostRequest."],
-      ["Application", "PostCommands.CreateAsync", "Chuẩn hóa nội dung, cấp ID và thời điểm; gọi IPostWrites."],
+      [
+        "API",
+        "PostsController.Create",
+        "Xác thực người dùng, kiểm tra WritePostRequest.",
+      ],
+      [
+        "Application",
+        "PostCommands.CreateAsync",
+        "Chuẩn hóa nội dung, cấp ID và thời điểm; gọi IPostWrites.",
+      ],
       ["Domain", "ContentRules", "Kiểm tra nội dung và độ dài hợp lệ."],
-      ["Infrastructure", "EfPostWrites + EfPostQueries", "Lưu bài viết bằng EF Core, sau đó đọc lại read model."],
-      ["PostgreSQL", "Posts", "Ghi dữ liệu bài viết và truy vấn bản ghi để trả về client."],
+      [
+        "Infrastructure",
+        "EfPostWrites + EfPostQueries",
+        "Lưu bài viết bằng EF Core, sau đó đọc lại read model.",
+      ],
+      [
+        "PostgreSQL",
+        "Posts",
+        "Ghi dữ liệu bài viết và truy vấn bản ghi để trả về client.",
+      ],
     ],
   },
   {
@@ -45,11 +81,31 @@ const flows: RequestFlow[] = [
     result: "200 OK · ReportResponse",
     steps: [
       ["Frontend", "Moderation", "Moderator gửi quyết định cùng ghi chú."],
-      ["API", "ReportsController.Resolve", "Kiểm tra JWT, session và quyền Moderator."],
-      ["Application", "ReportCommands", "Chuẩn hóa ghi chú, gọi IReportStore.ResolveAsync."],
-      ["Infrastructure", "EfReportStore.ResolveAsync", "Mở transaction, đọc report và đánh giá quyết định."],
-      ["Domain", "ReportDecisionPolicy", "Xác định hành động hợp lệ cho loại đối tượng báo cáo."],
-      ["PostgreSQL", "Reports + target", "Conditional update giành quyền xử lý report; ẩn nội dung hoặc vô hiệu tài khoản, thu hồi session trong cùng transaction."],
+      [
+        "API",
+        "ReportsController.Resolve",
+        "Kiểm tra JWT, session và quyền Moderator.",
+      ],
+      [
+        "Application",
+        "ReportCommands",
+        "Chuẩn hóa ghi chú, gọi IReportStore.ResolveAsync.",
+      ],
+      [
+        "Infrastructure",
+        "EfReportStore.ResolveAsync",
+        "Mở transaction, đọc report và đánh giá quyết định.",
+      ],
+      [
+        "Domain",
+        "ReportDecisionPolicy",
+        "Xác định hành động hợp lệ cho loại đối tượng báo cáo.",
+      ],
+      [
+        "PostgreSQL",
+        "Reports + target",
+        "Conditional update giành quyền xử lý report; ẩn nội dung hoặc vô hiệu tài khoản, thu hồi session trong cùng transaction.",
+      ],
     ],
   },
   {
@@ -57,11 +113,31 @@ const flows: RequestFlow[] = [
     endpoint: "POST /api/v1/auth/login",
     result: "200 OK · JWT + refresh cookie",
     steps: [
-      ["Frontend", "AuthPage", "Gửi tên đăng nhập/email và mật khẩu qua HTTPS."],
-      ["API", "AuthController.Login", "Kiểm tra dữ liệu và điều phối đăng nhập."],
-      ["Application", "Authentication.LoginAsync", "Chuẩn hóa login rồi gọi IAuthenticationStore."],
-      ["Infrastructure", "IdentityAuthentication", "Kiểm tra password, lockout, tài khoản đang hoạt động; cấp token qua TokenService."],
-      ["PostgreSQL", "Users + Sessions", "Lưu session và hash refresh token. Các request Bearer tiếp theo kiểm tra session còn hiệu lực."],
+      [
+        "Frontend",
+        "AuthPage",
+        "Gửi tên đăng nhập/email và mật khẩu qua HTTPS.",
+      ],
+      [
+        "API",
+        "AuthController.Login",
+        "Kiểm tra dữ liệu và điều phối đăng nhập.",
+      ],
+      [
+        "Application",
+        "Authentication.LoginAsync",
+        "Chuẩn hóa login rồi gọi IAuthenticationStore.",
+      ],
+      [
+        "Infrastructure",
+        "IdentityAuthentication",
+        "Kiểm tra password, lockout, tài khoản đang hoạt động; cấp token qua TokenService.",
+      ],
+      [
+        "PostgreSQL",
+        "Users + Sessions",
+        "Lưu session và hash refresh token. Các request Bearer tiếp theo kiểm tra session còn hiệu lực.",
+      ],
     ],
   },
 ];
@@ -105,18 +181,34 @@ function Deployment() {
           <code>compose.demo.yaml</code>
         </div>
         <div className="system-deployment">
-          <Node icon="browser" name="Trình duyệt" detail="React 18 · TypeScript · TanStack Query" />
+          <Node
+            icon="browser"
+            name="Trình duyệt"
+            detail="React 18 · TypeScript · TanStack Query"
+          />
           <Connector label="HTTPS" />
           <div className="system-boundary">
             <span className="system-boundary-label">Mạng proxy</span>
-            <Node icon="server" name="Caddy / web" detail="React SPA · TLS · reverse proxy" />
+            <Node
+              icon="server"
+              name="Caddy / web"
+              detail="React SPA · TLS · reverse proxy"
+            />
             <Connector label="/api · uploads" />
-            <Node icon="api" name=".NET 10 / API" detail="ASP.NET Core · REST · JWT · proxy + data" />
+            <Node
+              icon="api"
+              name=".NET 10 / API"
+              detail="ASP.NET Core · REST · JWT · proxy + data"
+            />
           </div>
           <Connector label="EF Core" />
           <div className="system-boundary system-data-boundary">
             <span className="system-boundary-label">Mạng data nội bộ</span>
-            <Node icon="database" name="PostgreSQL 17" detail="Dữ liệu nghiệp vụ · Identity · sessions" />
+            <Node
+              icon="database"
+              name="PostgreSQL 17"
+              detail="Dữ liệu nghiệp vụ · Identity · sessions"
+            />
             <div className="system-secondary-node">
               <strong>migrate</strong>
               <span>Chạy trước API · EF migrations</span>
@@ -126,14 +218,17 @@ function Deployment() {
         <div className="system-storage">
           <MachIcon name="storage" size={26} />
           <p>
-            <strong>Persistent volumes</strong> · PostgreSQL lưu database, API lưu ảnh avatar trong volume riêng.
+            <strong>Persistent volumes</strong> · PostgreSQL lưu database, API
+            lưu ảnh avatar trong volume riêng.
           </p>
         </div>
       </section>
       <section className="system-panel">
         <div className="system-section-heading">
           <div>
-            <h2><MachIcon name="metrics" size={27} /> Observability</h2>
+            <h2>
+              <MachIcon name="metrics" size={27} /> Observability
+            </h2>
             <p>Profile monitoring tùy chọn trong Docker Compose</p>
           </div>
           <code>monitoring</code>
@@ -157,11 +252,22 @@ function Deployment() {
             </div>
           </div>
           <Connector label="Metrics" />
-          <Node icon="metrics" name="Prometheus" detail="Chuỗi thời gian · thu thập metrics" />
+          <Node
+            icon="metrics"
+            name="Prometheus"
+            detail="Chuỗi thời gian · thu thập metrics"
+          />
           <Connector label="Dữ liệu truy vấn" />
-          <Node icon="dashboard" name="Grafana" detail="Dashboards · alert rules · localhost:3001" />
+          <Node
+            icon="dashboard"
+            name="Grafana"
+            detail="Dashboards · alert rules · localhost:3001"
+          />
         </div>
-        <p className="system-note">Health checks trên cổng nội bộ API :8081. Sơ đồ mô tả cấu hình triển khai, trạng thái runtime được theo dõi trong Grafana.</p>
+        <p className="system-note">
+          Health checks trên cổng nội bộ API :8081. Sơ đồ mô tả cấu hình triển
+          khai, trạng thái runtime được theo dõi trong Grafana.
+        </p>
       </section>
     </>
   );
@@ -177,18 +283,30 @@ function Requests() {
           <p>Chọn một tác vụ để lần theo các thành phần thực tế.</p>
         </div>
       </div>
-      <div className="system-flow-options" role="group" aria-label="Tác vụ minh họa">
+      <div
+        className="system-flow-options"
+        role="group"
+        aria-label="Tác vụ minh họa"
+      >
         {flows.map((item) => (
-          <button key={item.label} aria-pressed={flow === item} onClick={() => setFlow(item)}>
+          <button
+            key={item.label}
+            aria-pressed={flow === item}
+            onClick={() => setFlow(item)}
+          >
             {item.label}
           </button>
         ))}
       </div>
-      <div className="system-endpoint"><code>{flow.endpoint}</code></div>
+      <div className="system-endpoint">
+        <code>{flow.endpoint}</code>
+      </div>
       <ol className="system-steps">
         {flow.steps.map(([layer, name, detail]) => (
           <li key={name}>
-            <span className="system-step-layer"><MachIcon name={layerIcons[layer]} size={24} /> {layer}</span>
+            <span className="system-step-layer">
+              <MachIcon name={layerIcons[layer]} size={24} /> {layer}
+            </span>
             <div>
               <strong>{name}</strong>
               <p>{detail}</p>
@@ -220,14 +338,33 @@ export function SystemPage() {
             <p>Theo dõi luồng xử lý dữ liệu và hoạt động của hệ thống.</p>
           </div>
           <div className="system-summary">
-            <div><MachIcon name="api" size={25} /><span><strong>50</strong> REST operations</span></div>
-            <div><MachIcon name="layers" size={25} /><span><strong>4</strong> Backend projects</span></div>
-            <div><MachIcon name="database" size={25} /><span><strong>1</strong> PostgreSQL DB</span></div>
+            <div>
+              <MachIcon name="api" size={25} />
+              <span>
+                <strong>50</strong> REST operations
+              </span>
+            </div>
+            <div>
+              <MachIcon name="layers" size={25} />
+              <span>
+                <strong>4</strong> Backend projects
+              </span>
+            </div>
+            <div>
+              <MachIcon name="database" size={25} />
+              <span>
+                <strong>1</strong> PostgreSQL DB
+              </span>
+            </div>
           </div>
         </div>
         <nav className="system-view-nav" aria-label="Sơ đồ hệ thống">
           {views.map(({ id, label, icon }) => (
-            <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+            <button
+              key={id}
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+            >
               <MachIcon name={icon} size={24} /> {label}
             </button>
           ))}

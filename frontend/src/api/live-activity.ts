@@ -2,8 +2,10 @@ import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { useEffect, useState } from "react";
 import { api } from "./client";
 
-export type LiveLayer = "api" | "application" | "domain" | "infrastructure" | "postgres";
-export type LiveStatus = "connecting" | "connected" | "reconnecting" | "unavailable" | "restricted";
+export type LiveLayer =
+  "api" | "application" | "domain" | "infrastructure" | "postgres";
+export type LiveStatus =
+  "connecting" | "connected" | "reconnecting" | "unavailable" | "restricted";
 
 export interface LiveActivityEvent {
   requestId: string;
@@ -20,14 +22,29 @@ export interface LiveActivityEvent {
   receivedAt: number;
 }
 
-const layers = new Set<LiveLayer>(["api", "application", "domain", "infrastructure", "postgres"]);
+const layers = new Set<LiveLayer>([
+  "api",
+  "application",
+  "domain",
+  "infrastructure",
+  "postgres",
+]);
 
-function isActivity(event: LiveActivityEvent | null): event is LiveActivityEvent {
-  return !!event && typeof event.requestId === "string" && Number.isInteger(event.sequence) &&
-    typeof event.method === "string" && typeof event.route === "string" &&
-    typeof event.operation === "string" && layers.has(event.layer) &&
-    (event.from == null || layers.has(event.from)) && Number.isFinite(event.timestamp) &&
-    (event.phase === "entered" || event.phase === "completed");
+function isActivity(
+  event: LiveActivityEvent | null,
+): event is LiveActivityEvent {
+  return (
+    !!event &&
+    typeof event.requestId === "string" &&
+    Number.isInteger(event.sequence) &&
+    typeof event.method === "string" &&
+    typeof event.route === "string" &&
+    typeof event.operation === "string" &&
+    layers.has(event.layer) &&
+    (event.from == null || layers.has(event.from)) &&
+    Number.isFinite(event.timestamp) &&
+    (event.phase === "entered" || event.phase === "completed")
+  );
 }
 
 export function useLiveActivity(enabled: boolean, token?: string) {
@@ -44,7 +61,10 @@ export function useLiveActivity(enabled: boolean, token?: string) {
       .withUrl(new URL("/api/system/activity", window.location.href).href, {
         accessTokenFactory: async () => {
           if (!token || !api.session) return "";
-          if (Date.parse(api.session.accessTokenExpiresAt) <= Date.now() + 30_000)
+          if (
+            Date.parse(api.session.accessTokenExpiresAt) <=
+            Date.now() + 30_000
+          )
             return (await api.refresh())?.accessToken ?? "";
           return api.session.accessToken;
         },
@@ -78,7 +98,7 @@ export function useLiveActivity(enabled: boolean, token?: string) {
     connection.on("Activity", (event: LiveActivityEvent) => {
       if (disposed || !isActivity(event)) return;
       const received = { ...event, receivedAt: Date.now() };
-      setEvents(previous => [received, ...previous].slice(0, 400));
+      setEvents((previous) => [received, ...previous].slice(0, 400));
     });
     connection.onreconnecting(() => updateStatus("reconnecting"));
     connection.onreconnected(() => updateStatus("connected"));
@@ -91,7 +111,7 @@ export function useLiveActivity(enabled: boolean, token?: string) {
     };
   }, [enabled, token, attempt]);
 
-  return { events, status, retry: () => setAttempt(value => value + 1) };
+  return { events, status, retry: () => setAttempt((value) => value + 1) };
 }
 
 export function groupRequests(events: LiveActivityEvent[]) {
@@ -101,5 +121,7 @@ export function groupRequests(events: LiveActivityEvent[]) {
     if (group) group.push(event);
     else if (groups.size < 50) groups.set(event.requestId, [event]);
   }
-  return Array.from(groups.values(), group => group.sort((a, b) => a.sequence - b.sequence));
+  return Array.from(groups.values(), (group) =>
+    group.sort((a, b) => a.sequence - b.sequence),
+  );
 }

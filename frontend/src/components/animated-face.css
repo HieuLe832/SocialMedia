@@ -11,7 +11,8 @@
 .face-pupils {
   transition: transform 260ms ease-out;
 }
-.activity-face[data-expression="idle"][data-tracking="false"] .face-pupil-glance {
+.activity-face[data-expression="idle"][data-tracking="false"]
+  .face-pupil-glance {
   animation: face-glance 9s ease-in-out infinite;
 }
 .activity-face[data-expression="focused"] .face-outline {
@@ -21,22 +22,51 @@
   stroke: #c43d4d;
 }
 @keyframes face-blink {
-  0%, 43%, 47%, 79%, 83%, 100% { transform: scaleY(1); }
-  45%, 81% { transform: scaleY(0.08); }
+  0%,
+  43%,
+  47%,
+  79%,
+  83%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  81% {
+    transform: scaleY(0.08);
+  }
 }
 @keyframes face-glance {
-  0%, 15%, 48%, 70%, 100% { transform: translate(0, 0); }
-  24%, 32% { transform: translate(2.4px, -1.6px); }
-  56%, 63% { transform: translate(-2.4px, 1.1px); }
+  0%,
+  15%,
+  48%,
+  70%,
+  100% {
+    transform: translate(0, 0);
+  }
+  24%,
+  32% {
+    transform: translate(2.4px, -1.6px);
+  }
+  56%,
+  63% {
+    transform: translate(-2.4px, 1.1px);
+  }
 }
 @keyframes face-breathe {
-  from { stroke-width: 2.6; }
-  to { stroke-width: 3.2; }
+  from {
+    stroke-width: 2.6;
+  }
+  to {
+    stroke-width: 3.2;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .activity-face *, .activity-face {
+  .activity-face *,
+  .activity-face {
     animation: none !important;
     transition: none !important;
   }
-  .face-pupils { transform: none !important; }
+  .face-pupils {
+    transform: none !important;
+  }
 }

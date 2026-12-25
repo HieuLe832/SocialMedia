@@ -15,26 +15,38 @@ async function register(page: Page, username: string, name: string) {
 }
 
 test("system map is accessible without signing in and supports mobile exploration", async ({
-  page, browser,
+  page,
+  browser,
 }, testInfo) => {
   const sockets: string[] = [];
-  page.on("websocket", socket => sockets.push(socket.url()));
+  page.on("websocket", (socket) => sockets.push(socket.url()));
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
-  await expect(page.locator(".auth-illustration [data-activity-face]")).toBeVisible();
+  await expect(
+    page.locator(".auth-illustration [data-activity-face]"),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/mạch/i);
   await page.screenshot({ path: testInfo.outputPath("desktop-login.png") });
   await page.getByRole("link", { name: "Kiến trúc hệ thống" }).click();
   await expect(page).toHaveURL(/\/system$/);
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Bản đồ hoạt động" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Bản đồ hoạt động" }),
+  ).toBeVisible();
   await expect(page.getByText("Trực tuyến", { exact: true })).toBeVisible();
-  expect(sockets.some(url => url.includes("/api/system/activity"))).toBe(true);
+  expect(sockets.some((url) => url.includes("/api/system/activity"))).toBe(
+    true,
+  );
   const graph = page.locator(".activity-graph");
   await expect(graph).toHaveCSS("background-color", "rgb(247, 248, 250)");
-  const face = page.getByRole("button", { name: "ASP.NET API" }).locator("[data-activity-face]");
+  const face = page
+    .getByRole("button", { name: "ASP.NET API" })
+    .locator("[data-activity-face]");
   await expect(face).toBeVisible();
-  await expect(face.locator(".face-eyes")).toHaveCSS("animation-name", "face-blink");
+  await expect(face.locator(".face-eyes")).toHaveCSS(
+    "animation-name",
+    "face-blink",
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(face.locator(".face-eyes")).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -43,42 +55,86 @@ test("system map is accessible without signing in and supports mobile exploratio
   for (const width of [320, 390, 650, 768, 960, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     // Wait for ResizeObserver to position the diagram after each resize.
-    await expect.poll(() => graph.evaluate((element) => {
-      const canvas = element.getBoundingClientRect();
-      const cards = Array.from(element.querySelectorAll(".activity-node"), node => {
-        const card = node.getBoundingClientRect();
-        const label = node.matches(".api") ? node.querySelector("span")?.getBoundingClientRect() : undefined;
-        return label ? {
-          left: Math.min(card.left, label.left), right: Math.max(card.right, label.right),
-          top: Math.min(card.top, label.top), bottom: Math.max(card.bottom, label.bottom),
-        } : card;
-      });
-      return cards.every((card, index) =>
-        card.left >= canvas.left && card.right <= canvas.right &&
-        card.top >= canvas.top && card.bottom <= canvas.bottom &&
-        cards.slice(index + 1).every(other =>
-          card.right <= other.left || other.right <= card.left ||
-          card.bottom <= other.top || other.bottom <= card.top));
-    }), { message: `System nodes fit at ${width}px` }).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect
+      .poll(
+        () =>
+          graph.evaluate((element) => {
+            const canvas = element.getBoundingClientRect();
+            const cards = Array.from(
+              element.querySelectorAll(".activity-node"),
+              (node) => {
+                const card = node.getBoundingClientRect();
+                const label = node.matches(".api")
+                  ? node.querySelector("span")?.getBoundingClientRect()
+                  : undefined;
+                return label
+                  ? {
+                      left: Math.min(card.left, label.left),
+                      right: Math.max(card.right, label.right),
+                      top: Math.min(card.top, label.top),
+                      bottom: Math.max(card.bottom, label.bottom),
+                    }
+                  : card;
+              },
+            );
+            return cards.every(
+              (card, index) =>
+                card.left >= canvas.left &&
+                card.right <= canvas.right &&
+                card.top >= canvas.top &&
+                card.bottom <= canvas.bottom &&
+                cards
+                  .slice(index + 1)
+                  .every(
+                    (other) =>
+                      card.right <= other.left ||
+                      other.right <= card.left ||
+                      card.bottom <= other.top ||
+                      other.bottom <= card.top,
+                  ),
+            );
+          }),
+        { message: `System nodes fit at ${width}px` },
+      )
+      .toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
   }
   await page.setViewportSize(originalViewport);
   await page.getByRole("button", { name: "PostgreSQL 17" }).hover();
-  await expect.poll(async () => Number(await face.getAttribute("data-look-x"))).toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await face.getAttribute("data-look-x")))
+    .toBeGreaterThan(0);
   await page.getByRole("heading", { name: "Bản đồ hoạt động" }).hover();
   // A separate browser context has no shared BroadcastChannel or cookies.
   const other = await browser.newContext();
   const app = await other.newPage();
   try {
     await register(app, "e2e_observed", "Observed");
-    await expect(page.getByText("POST /api/v1/auth/register", { exact: true })).toBeVisible();
-    await app.getByRole("textbox", { name: "Nội dung bài viết" }).fill("Post from another browser context");
+    await expect(
+      page.getByText("POST /api/v1/auth/register", { exact: true }),
+    ).toBeVisible();
+    await app
+      .getByRole("textbox", { name: "Nội dung bài viết" })
+      .fill("Post from another browser context");
     await app.getByRole("button", { name: "Đăng bài" }).click();
-    await expect(page.getByText("POST /api/v1/posts", { exact: true })).toBeVisible();
-    for (const operation of ["PostsController.Create", "PostCommands.CreateAsync", "ContentRules.TryNormalize", "EfPostWrites.CreateAsync"]) {
+    await expect(
+      page.getByText("POST /api/v1/posts", { exact: true }),
+    ).toBeVisible();
+    for (const operation of [
+      "PostsController.Create",
+      "PostCommands.CreateAsync",
+      "ContentRules.TryNormalize",
+      "EfPostWrites.CreateAsync",
+    ]) {
       await expect(page.getByText(operation, { exact: true })).toBeVisible();
     }
-    await expect(page.getByText("PostgreSQL command", { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText("PostgreSQL command", { exact: true }).first(),
+    ).toBeVisible();
   } finally {
     await other.close();
   }
@@ -90,11 +146,16 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: "Đăng bài" }).click();
   await page.getByRole("button", { name: "Chạy diễn tập" }).click();
   await expect(page.getByText("Post composer", { exact: true })).toBeVisible();
-  await expect(page.getByText("PostsController.Create", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("PostsController.Create", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Dừng diễn tập" }).click();
   await page.getByRole("button", { name: "Triển khai" }).click();
   await expect(page.getByText("PostgreSQL 17")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("system-deployment.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("system-deployment.png"),
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "Clean Architecture" }).click();
   await page.getByRole("button", { name: /Infrastructure/ }).click();
   await expect(page.getByText("ServiceRegistration.cs")).toBeVisible();
@@ -105,11 +166,17 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: "Luồng request" }).click();
   await page.getByRole("button", { name: "Kiểm duyệt" }).click();
   await expect(page.getByText("ReportDecisionPolicy")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("system-requests.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("system-requests.png"),
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Kiến trúc hệ thống" })).toBeVisible();
-  const hasOverflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  await expect(
+    page.getByRole("heading", { name: "Kiến trúc hệ thống" }),
+  ).toBeVisible();
+  const hasOverflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   expect(await hasOverflow()).toBe(false);
   await page.screenshot({
     path: testInfo.outputPath("system-mobile.png"),
@@ -120,7 +187,10 @@ test("system map is accessible without signing in and supports mobile exploratio
   await page.getByRole("button", { name: /Infrastructure/ }).press("Enter");
   await expect(page.getByText("EfPostWrites.CreateAsync")).toBeVisible();
   expect(await hasOverflow()).toBe(false);
-  await page.screenshot({ path: testInfo.outputPath("system-architecture-mobile.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("system-architecture-mobile.png"),
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "Xem lại" }).click();
   await expect(page.getByText("PostsController.Create")).toBeVisible();
   await expect(page.getByRole("button", { name: "Bước trước" })).toBeDisabled();
@@ -155,7 +225,8 @@ test("desktop layout fills the available width on profile and messages pages", a
         contentWidth: layout.querySelector("main")!.getBoundingClientRect()
           .width,
         overflow:
-          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
       };
     });
 
@@ -303,7 +374,9 @@ test("mobile registration and feed layout remain usable", async ({
   const page = await mobile.newPage();
   try {
     await page.goto("/login");
-    await expect(page.locator(".auth-illustration [data-activity-face]")).toBeVisible();
+    await expect(
+      page.locator(".auth-illustration [data-activity-face]"),
+    ).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/mạch/i);
     await page.screenshot({ path: testInfo.outputPath("mobile-login.png") });
     await register(page, "e2e_mobile", "Mobile");
@@ -311,10 +384,19 @@ test("mobile registration and feed layout remain usable", async ({
       page.getByRole("navigation", { name: "Điều hướng mobile" }),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Điều hướng mobile" });
-    await expect(nav.getByRole("link", { name: "Bảng tin" }).locator('[data-mach-icon="home"]')).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Bảng tin" })).toHaveAttribute("aria-current", "page");
+    await expect(
+      nav
+        .getByRole("link", { name: "Bảng tin" })
+        .locator('[data-mach-icon="home"]'),
+    ).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Bảng tin" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await page.getByRole("link", { name: "Bài viết mới" }).click();
-    await expect(page.getByRole("textbox", { name: "Nội dung bài viết" })).toBeFocused();
+    await expect(
+      page.getByRole("textbox", { name: "Nội dung bài viết" }),
+    ).toBeFocused();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
     );

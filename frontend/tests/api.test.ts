@@ -22,8 +22,15 @@ afterEach(() => vi.restoreAllMocks());
 
 it("observes HTTP responses without recording private request data", async () => {
   const observe = vi.fn();
-  const client = new ApiClient(async () => json({ private: "response" }, 403), observe);
-  await expect(client.write("/posts/private-id/comments?query=secret", "POST", { content: "secret" })).rejects.toMatchObject({ status: 403 });
+  const client = new ApiClient(
+    async () => json({ private: "response" }, 403),
+    observe,
+  );
+  await expect(
+    client.write("/posts/private-id/comments?query=secret", "POST", {
+      content: "secret",
+    }),
+  ).rejects.toMatchObject({ status: 403 });
   expect(observe).toHaveBeenCalledWith({
     method: "POST",
     route: "/api/v1/posts/{id}/comments",
@@ -36,9 +43,17 @@ it("observes HTTP responses without recording private request data", async () =>
 
 it("observes connection errors while preserving the API error contract", async () => {
   const observe = vi.fn();
-  const client = new ApiClient(async () => { throw new Error("private message"); }, observe);
+  const client = new ApiClient(async () => {
+    throw new Error("private message");
+  }, observe);
   await expect(client.get("/feed")).rejects.toMatchObject({ status: 0 });
-  expect(observe).toHaveBeenCalledWith(expect.objectContaining({ method: "GET", route: "/api/v1/feed", status: 0 }));
+  expect(observe).toHaveBeenCalledWith(
+    expect.objectContaining({
+      method: "GET",
+      route: "/api/v1/feed",
+      status: 0,
+    }),
+  );
 });
 
 describe("API session", () => {
@@ -121,12 +136,17 @@ it("honors Retry-After for reads without replaying writes or clearing a session"
     const client = new ApiClient(fetch);
     await client.login({ login: "me", password: "Password1" });
     await expect(client.get("/users/suggestions")).rejects.toMatchObject({
-      status: 429, retryAfterSeconds: 30,
+      status: 429,
+      retryAfterSeconds: 30,
     });
-    await expect(client.get("/users/suggestions")).rejects.toMatchObject({ status: 429 });
+    await expect(client.get("/users/suggestions")).rejects.toMatchObject({
+      status: 429,
+    });
     expect(fetch).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(30_000);
-    await expect(client.get("/users/suggestions")).rejects.toMatchObject({ status: 429 });
+    await expect(client.get("/users/suggestions")).rejects.toMatchObject({
+      status: 429,
+    });
     expect(fetch).toHaveBeenCalledTimes(3);
     await expect(client.refresh()).rejects.toMatchObject({ status: 429 });
     expect(client.session?.accessToken).toBe("old");

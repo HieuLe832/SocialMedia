@@ -29,7 +29,8 @@
   font-size: clamp(24px, 2.3vw, 30px);
   letter-spacing: -0.8px;
 }
-.system-intro p, .system-section-heading p {
+.system-intro p,
+.system-section-heading p {
   color: var(--muted);
   margin-top: 6px;
   font-size: 13px;
@@ -93,7 +94,12 @@
   border-radius: 7px;
   color: #50545c;
   font-weight: 600;
-  transition: background var(--control-transition), border-color var(--control-transition), color var(--control-transition), box-shadow var(--control-transition), transform var(--control-transition);
+  transition:
+    background var(--control-transition),
+    border-color var(--control-transition),
+    color var(--control-transition),
+    box-shadow var(--control-transition),
+    transform var(--control-transition);
 }
 .system-view-nav button:hover,
 .architecture-modes button:hover,
@@ -151,13 +157,18 @@
 }
 .system-deployment {
   display: grid;
-  grid-template-columns: minmax(125px, 1fr) 66px minmax(340px, 2.5fr) 66px minmax(155px, 1.13fr);
+  grid-template-columns:
+    minmax(125px, 1fr) 66px minmax(340px, 2.5fr)
+    66px minmax(155px, 1.13fr);
   align-items: center;
   padding: 22px 14px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background-color: var(--system-canvas);
-  background-image: radial-gradient(var(--system-grid) 0.8px, transparent 0.8px);
+  background-image: radial-gradient(
+    var(--system-grid) 0.8px,
+    transparent 0.8px
+  );
   background-size: 19px 19px;
 }
 .system-boundary {
@@ -202,7 +213,8 @@
 .system-node strong {
   font-size: 14px;
 }
-.system-node span, .system-secondary-node span {
+.system-node span,
+.system-secondary-node span {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
@@ -246,7 +258,8 @@
   right: 0;
   top: -3px;
 }
-.system-storage, .system-note {
+.system-storage,
+.system-note {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -267,7 +280,10 @@
 }
 .system-monitor-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) 65px minmax(0, 1fr) 65px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) 65px minmax(0, 1fr) 65px minmax(
+      0,
+      1fr
+    );
   align-items: center;
 }
 .system-monitor-source {
@@ -321,7 +337,8 @@
   box-shadow: var(--control-inset);
   transform: scale(0.97);
 }
-.system-endpoint, .system-response {
+.system-endpoint,
+.system-response {
   background: #f1f2f5;
   border: 1px solid #dde0e6;
   border-radius: 9px;

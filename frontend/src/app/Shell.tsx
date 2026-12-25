@@ -25,7 +25,12 @@ export function Shell({ children }: { children: ReactNode }) {
     () => api.logout(),
     () => navigate("/login", { replace: true }),
   );
-  const nav: { to: string; label: string; icon: MachIconName; count?: number }[] = [
+  const nav: {
+    to: string;
+    label: string;
+    icon: MachIconName;
+    count?: number;
+  }[] = [
     { to: "/", label: "Bảng tin", icon: "home" },
     { to: "/search", label: "Khám phá", icon: "explore" },
     {
@@ -91,7 +96,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <ErrorState error={logout.error} />
       </aside>
       <header className="mobile-header">
-        <Link className="mobile-create" to="/#composer" aria-label="Bài viết mới">
+        <Link
+          className="mobile-create"
+          to="/#composer"
+          aria-label="Bài viết mới"
+        >
           <MachIcon name="compose" size={23} />
           <span>Bài viết mới</span>
         </Link>
@@ -173,7 +182,9 @@ function Suggestions() {
   });
   return (
     <section className="panel suggestions">
-      <h2><MachIcon name="people" size={22} /> Gợi ý kết nối</h2>
+      <h2>
+        <MachIcon name="people" size={22} /> Gợi ý kết nối
+      </h2>
       <p className="section-hint">Gặp gỡ những người mới</p>
       {users.isPending ? (
         <p className="muted">Đang tải…</p>

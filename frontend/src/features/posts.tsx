@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  MoreHorizontal,
-  Pin,
-  Users,
-} from "lucide-react";
+import { MoreHorizontal, Pin, Users } from "lucide-react";
 import { MachIcon } from "../components/MachIcon";
 import { api } from "../api/client";
 import { useAction, useCursor, usePages } from "../api/queries";
