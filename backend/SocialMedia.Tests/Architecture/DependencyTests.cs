@@ -101,7 +101,7 @@ public sealed class DependencyTests
     public void Api_controllers_and_features_use_application_and_http_boundaries()
     {
         var controllers = Api.GetTypes().Where(type => !type.IsAbstract && typeof(ControllerBase).IsAssignableFrom(type)).ToArray();
-        Assert.Equal(9, controllers.Length);
+        Assert.Equal(10, controllers.Length);
         foreach (var controller in controllers)
         foreach (var constructor in controller.GetConstructors())
         foreach (var parameter in constructor.GetParameters())

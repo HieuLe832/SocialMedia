@@ -10,6 +10,7 @@ public sealed class ContractTests : ApiTest
     {
         var expected = new Dictionary<string, string>
         {
+            ["/system/concurrency"] = "post",
             ["/auth/register"] = "post", ["/auth/login"] = "post", ["/auth/refresh"] = "post", ["/auth/logout"] = "post",
             ["/auth/sessions"] = "get", ["/auth/sessions/{id}"] = "delete", ["/auth/password"] = "put",
             ["/users/me"] = "get patch", ["/users/{id}"] = "get", ["/users"] = "get", ["/users/me/avatar"] = "put", ["/users/me/avatar/skin"] = "put",
@@ -24,7 +25,7 @@ public sealed class ContractTests : ApiTest
             ["/users/me/pinned-post"] = "put", ["/posts/search"] = "get", ["/conversations"] = "get post",
             ["/conversations/{id}/messages"] = "get post", ["/conversations/{id}/read"] = "patch"
         };
-        var anonymous = new HashSet<string> { "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout" };
+        var anonymous = new HashSet<string> { "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout", "/system/concurrency" };
         var verbs = new HashSet<string> { "get", "post", "put", "patch", "delete" };
         var client = Client();
         using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
@@ -34,9 +35,9 @@ public sealed class ContractTests : ApiTest
         Assert.Equal("bearer", document.RootElement.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         var actualRoutes = paths.EnumerateObject().SelectMany(path => path.Value.EnumerateObject().Where(operation => verbs.Contains(operation.Name)).Select(operation => (path.Name, operation.Name))).ToHashSet();
         var expectedRoutes = expected.SelectMany(path => path.Value.Split(' ').Select(method => (Api + path.Key, method))).ToHashSet();
-        Assert.Equal(52, actualRoutes.Count);
+        Assert.Equal(53, actualRoutes.Count);
         Assert.Equal(expectedRoutes.Order(), actualRoutes.Order());
-        Assert.Equal(4, actualRoutes.Count(route => anonymous.Contains(route.Item1[Api.Length..])));
+        Assert.Equal(5, actualRoutes.Count(route => anonymous.Contains(route.Item1[Api.Length..])));
         foreach (var (path, methods) in expected)
         {
             foreach (var method in methods.Split(' '))

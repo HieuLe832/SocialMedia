@@ -46,6 +46,14 @@ Nếu không dùng tmux, mở hai terminal ở thư mục gốc và chạy `./st
 
 **Thử lần đầu** — Đợi API khởi động, mở [trang đăng ký](http://localhost:5173/register) và tạo tài khoản. Đăng một bài có ảnh, chọn **Lưu** rồi mở **Đã lưu** để xem lại. Để thử nhắn tin, đăng ký tài khoản thứ hai trong cửa sổ riêng tư và tìm tài khoản đầu tiên trong **Khám phá**.
 
+### Thử xử lý đồng thời
+
+Mở [Hệ thống](http://localhost:5173/system) → **Xử lý đồng thời**, chọn **4 tác vụ** rồi bấm **Chạy thí nghiệm**. So sánh ba biểu đồ trên cùng thang thời gian. Ở cách ghi đè, cả bốn tác vụ đọc 0 và ghi 1. Với phép tăng nguyên tử, hãy tìm tác vụ ghi 1 đầu tiên rồi lần theo các giá trị tới 4.
+
+Bài viết ngay dưới biểu đồ giải thích [mã chạy thí nghiệm](backend/SocialMedia.Application/ConcurrencyLab.cs) và cách [PostgreSQL xử lý yêu cầu thích bài lặp lại](backend/SocialMedia.Infrastructure/Posts/EfPostLikes.cs). Mục **Nhật ký thay đổi** cũng có đường dẫn đến thí nghiệm.
+
+Mỗi lần chạy gọi `POST /api/v1/system/concurrency` với `{"workers":4}`. API nhận từ 2 đến 8 tác vụ và mặc định giới hạn 12 lần chạy mỗi phút cho mỗi IP. Bạn không cần đăng nhập. Mỗi bộ đếm chỉ tồn tại trong lần chạy đó. Khoảng chờ 80 ms mô phỏng I/O để dễ quan sát, nên thời gian đo được không phản ánh hiệu năng cơ sở dữ liệu.
+
 ### Cấu hình và dừng dịch vụ
 
 - Nếu đổi cổng, tên cơ sở dữ liệu hoặc thông tin đăng nhập PostgreSQL trong `.env`, cập nhật cả `ConnectionStrings__DefaultConnection`. Giữ `Auth__SigningKey` bí mật và không commit `.env`.

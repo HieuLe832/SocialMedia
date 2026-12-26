@@ -7,6 +7,7 @@ export interface RequestActivity {
 }
 
 const routes = [
+  "/system/concurrency",
   "/auth/register",
   "/auth/login",
   "/auth/refresh",

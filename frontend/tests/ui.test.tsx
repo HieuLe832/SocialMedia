@@ -753,3 +753,31 @@ it("retries marking a conversation as read after a temporary failure", async () 
     Element.prototype.scrollIntoView = scroll;
   }
 });
+
+it("opens the concurrency article from the changelog and lets guests retry a failed run", async () => {
+  vi.spyOn(api, "refresh").mockResolvedValue(null);
+  const write = vi
+    .spyOn(api, "write")
+    .mockRejectedValueOnce(new Error("offline"));
+  renderApp("/system");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Nhật ký thay đổi" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Mở thí nghiệm" }));
+  expect(screen.getByRole("article", { name: /Vì sao/ })).toBeTruthy();
+  expect(screen.getByText(/ON CONFLICT/)).toBeTruthy();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "8 tác vụ" }));
+  fireEvent.click(screen.getByRole("button", { name: "Chạy thí nghiệm" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("thử lại");
+  expect(write).toHaveBeenCalledWith("/system/concurrency", "POST", {
+    workers: 8,
+  });
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Chạy thí nghiệm",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
+});

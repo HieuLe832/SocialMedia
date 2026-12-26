@@ -1,0 +1,133 @@
+.counter-lab .system-section-heading,
+.counter-controls {
+  align-items: center;
+}
+.counter-controls,
+.counter-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.counter-controls .system-flow-options {
+  margin: 0;
+}
+.counter-controls .system-flow-options button[aria-pressed="true"] {
+  color: #164f9d;
+  background: #e9f2ff;
+  border-color: #97bafa;
+}
+.counter-status:not(:empty) {
+  background: var(--system-canvas);
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-weight: 550;
+}
+.counter-lab [role="alert"] {
+  color: var(--danger);
+}
+.counter-comparison {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 15px;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.counter-run {
+  --run-color: #3469bf;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.counter-unsafe {
+  --run-color: var(--danger);
+}
+.counter-atomic {
+  --run-color: var(--positive);
+}
+.counter-total {
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.counter-total strong {
+  color: var(--run-color);
+  font-size: 24px;
+}
+.counter-run ol {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+  display: grid;
+  gap: 9px;
+}
+.counter-run li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 22px 1fr auto;
+  gap: 10px;
+}
+.counter-track {
+  background: repeating-linear-gradient(
+      90deg,
+      var(--system-grid) 0 1px,
+      transparent 1px 25%
+    )
+    var(--system-canvas);
+  border-right: 1px solid var(--system-grid);
+  padding-block: 3px;
+}
+.counter-track div {
+  height: 10px;
+  border-radius: 3px;
+  background: var(--run-color);
+}
+.counter-run p,
+.counter-run li > span,
+.counter-caption {
+  color: var(--muted);
+  font-size: 12px;
+}
+.counter-caption {
+  margin-top: 12px;
+}
+.counter-article {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.counter-article h2 {
+  font-size: 20px;
+}
+.counter-article p {
+  margin-top: 10px;
+  line-height: 1.7;
+}
+.counter-article section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 4%;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.counter-article pre {
+  white-space: pre-wrap;
+  margin: 0;
+  align-self: start;
+  padding: 16px;
+  background: #202936;
+  color: #e4f2ff;
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.counter-changes {
+  padding-left: 18px;
+  line-height: 1.9;
+}
+@media (max-width: 870px) {
+  .counter-comparison,
+  .counter-article section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}

@@ -718,3 +718,25 @@ test("changes the white hamster's expression and saves a mixed shopping cart out
     studio.getByRole("button", { name: "Hamster khóc thành sông" }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("guests compare measured counter updates on the system page", async ({
+  page,
+}) => {
+  await page.goto("/system");
+  await page.getByRole("button", { name: "Xử lý đồng thời" }).click();
+  await page.getByRole("button", { name: "Chạy thí nghiệm" }).click();
+  await expect(page.getByRole("status")).toContainText("Mất 3 lượt");
+  await expect(page.getByText("4 / 4", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("1 / 4", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "2 tác vụ" }).click();
+  await expect(page.getByText("1 / 4", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Chạy thí nghiệm" }).click();
+  await expect(page.getByRole("status")).toContainText("Mất 1 lượt");
+  await expect(page.getByText("2 / 2", { exact: true })).toHaveCount(2);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+});

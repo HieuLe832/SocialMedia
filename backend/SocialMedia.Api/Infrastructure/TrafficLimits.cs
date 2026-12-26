@@ -40,6 +40,7 @@ public sealed class TrafficLimits(IConfiguration configuration, IProblemDetailsS
     internal static (string Name, int Limit, int Minutes, bool ByIp)? Policy(string method, string? route) =>
         (method, route) switch
         {
+            ("POST", "api/v1/system/concurrency") => ("Concurrency", 12, 1, true),
             ("POST", "api/v1/auth/login") => ("Login", 30, 1, true),
             ("POST", "api/v1/auth/register") => ("Register", 10, 1, true),
             ("POST", "api/v1/auth/refresh") => ("Refresh", 60, 1, true),

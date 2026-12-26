@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { ActivityMap, layerIcons, type RequestFlow } from "./system-activity";
 import { Architecture } from "./system-architecture";
+import { Changelog, ConcurrencyLab } from "./system-concurrency";
 import "./system.css";
 
 const views = [
@@ -11,6 +12,8 @@ const views = [
   { id: "deployment", label: "Triển khai", icon: "network" },
   { id: "architecture", label: "Clean Architecture", icon: "layers" },
   { id: "requests", label: "Luồng request", icon: "flow" },
+  { id: "concurrency", label: "Xử lý đồng thời", icon: "probe" },
+  { id: "changelog", label: "Nhật ký thay đổi", icon: "compose" },
 ] as const;
 
 const flows: RequestFlow[] = [
@@ -341,7 +344,7 @@ export function SystemPage() {
             <div>
               <MachIcon name="api" size={25} />
               <span>
-                <strong>52</strong> REST operations
+                <strong>53</strong> REST operations
               </span>
             </div>
             <div>
@@ -373,6 +376,10 @@ export function SystemPage() {
         {view === "deployment" && <Deployment />}
         {view === "architecture" && <Architecture />}
         {view === "requests" && <Requests />}
+        {view === "concurrency" && <ConcurrencyLab />}
+        {view === "changelog" && (
+          <Changelog openLab={() => setView("concurrency")} />
+        )}
       </main>
     </div>
   );
