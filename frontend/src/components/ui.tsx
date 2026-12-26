@@ -29,9 +29,9 @@ export function Avatar({
   const hue =
     Array.from(user.username).reduce((total, c) => total + c.charCodeAt(0), 0) %
     360;
-  const defaultSkin = `${avatarSkinUrl(defaultAvatarSkin(user.id || user.username))}?v=2`;
+  const defaultSkin = `${avatarSkinUrl(defaultAvatarSkin(user.id || user.username))}?v=3`;
   const imageUrl = avatarSkinFromUrl(user.avatarUrl)
-    ? `${user.avatarUrl}?v=2`
+    ? `${user.avatarUrl}?v=3`
     : user.avatarUrl;
   return (
     <span
