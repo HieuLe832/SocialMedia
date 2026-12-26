@@ -38,6 +38,14 @@ In the React and TypeScript frontend, keep feature code in
 in `frontend/src/api`. Use TanStack Query for server state. Keep client types,
 cache updates and realtime handlers consistent with API changes.
 
+## Share educational changes
+
+When a change teaches a useful engineering lesson, add a Vietnamese entry to
+**Nhật ký thay đổi** on `/system` in the same change. Explain the problem,
+the design decision and what readers can observe or try. Link directly to the
+relevant walkthrough or experiment when available. Keep routine maintenance
+out of the learning journal.
+
 ## Keep the app unnamed
 
 Do not introduce or restore a product name, logo, app icon or branded favicon.

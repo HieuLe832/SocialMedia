@@ -120,10 +120,6 @@
   border-radius: 8px;
   line-height: 1.65;
 }
-.counter-changes {
-  padding-left: 18px;
-  line-height: 1.9;
-}
 @media (max-width: 870px) {
   .counter-comparison,
   .counter-article section {

@@ -4,7 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { MachIcon, type MachIconName } from "../components/MachIcon";
 import { ActivityMap, layerIcons, type RequestFlow } from "./system-activity";
 import { Architecture } from "./system-architecture";
-import { Changelog, ConcurrencyLab } from "./system-concurrency";
+import { Changelog } from "./system-changelog";
+import { ConcurrencyLab } from "./system-concurrency";
 import "./system.css";
 
 const views = [
@@ -385,9 +386,7 @@ export function SystemPage() {
         {view === "requests" && <Requests />}
         {view === "concurrency" && <ConcurrencyLab />}
         {view === "rabbit" && <NotificationFlow />}
-        {view === "changelog" && (
-          <Changelog openLab={() => setView("concurrency")} />
-        )}
+        {view === "changelog" && <Changelog openView={setView} />}
       </main>
     </div>
   );

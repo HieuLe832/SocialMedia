@@ -782,6 +782,22 @@ it("opens the concurrency article from the changelog and lets guests retry a fai
   ).toBe(false);
 });
 
+it("opens the RabbitMQ walkthrough from the educational changelog", async () => {
+  renderApp("/system");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Nhật ký thay đổi" }),
+  );
+  const entry = screen.getByRole("article", { name: /RabbitMQ/ });
+  expect(entry.textContent).toContain("Transactional Outbox");
+  expect(entry.textContent).toContain("gửi trùng");
+  fireEvent.click(
+    within(entry).getByRole("button", { name: "Xem minh họa RabbitMQ" }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Từ lượt thích đến chuông thông báo" }),
+  ).toBeTruthy();
+});
+
 it("explains RabbitMQ recovery on the public system page", async () => {
   renderApp("/system");
   fireEvent.click(await screen.findByRole("button", { name: "RabbitMQ" }));

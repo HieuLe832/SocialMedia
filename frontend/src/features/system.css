@@ -412,6 +412,19 @@
   font-size: 13px;
   font-weight: 600;
 }
+.system-change-details {
+  margin: 10px 0 14px;
+  padding-left: 18px;
+  line-height: 1.65;
+}
+.system-change-details li + li {
+  margin-top: 6px;
+}
+.system-changelog > article + article {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
 .system-entry {
   display: block;
   width: fit-content;

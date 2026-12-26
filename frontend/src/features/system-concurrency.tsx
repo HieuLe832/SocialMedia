@@ -154,36 +154,6 @@ export function ConcurrencyLab() {
   );
 }
 
-export function Changelog({ openLab }: { openLab: () => void }) {
-  return (
-    <section className="system-panel">
-      <div className="system-section-heading">
-        <h2>Nhật ký thay đổi</h2>
-        <time dateTime="2026-12-26">26/12/2026</time>
-      </div>
-      <h3>Thêm thí nghiệm xử lý đồng thời</h3>
-      <ul className="counter-changes">
-        <li>
-          So sánh ba cách tăng bộ đếm với 2, 4 hoặc 8 tác vụ. Xem thời gian và
-          giá trị trước, sau của từng phép cộng.
-        </li>
-        <li>
-          Đọc bài giải thích mã C# và cách PostgreSQL ngăn một người thích cùng
-          một bài nhiều lần.
-        </li>
-        <li>
-          Thêm <code>POST /api/v1/system/concurrency</code>. Bạn có thể chạy khi
-          chưa đăng nhập. Thí nghiệm không thay đổi bài viết, lượt thích hay
-          thông báo.
-        </li>
-      </ul>
-      <button className="btn primary" onClick={openLab}>
-        Mở thí nghiệm
-      </button>
-    </section>
-  );
-}
-
 function ConcurrencyArticle() {
   return (
     <article
