@@ -55,6 +55,24 @@ icon-only controls an accessible name and hide decorative artwork from assistive
 technology. Do not add icon packages or introduce new uses of `lucide-react`,
 even though existing components still import it.
 
+## Design avatars for mixing and matching
+
+- Keep heads, hair, limbs and clothing rounded and expressive. Use Roblox as
+  inspiration for playful textures and bold prints. Avoid boxy silhouettes.
+- Favor absurd combinations, exaggerated reactions and deadpan humor over
+  cuteness alone. Think of a very serious pigeon doctor, a hamster trying
+  to hold back tears or a T-Rex sitting in a toilet.
+- For trend requests, look beyond the examples. Browse Roblox and TikTok
+  references when available. Image searches and stills work well for facial
+  expressions. Turn the ideas into original, wearable items in the repo.
+- For catalog expansions, aim for large, varied batches across skins, faces,
+  hair and heads, shirts, bottoms and accessories. Keep pieces in the existing
+  categories. A preset can show the joke, but users should be able to wear
+  the pigeon's head with any shirt or the doctor's coat with any head.
+- Preserve saved looks when adding parts. Check mixed outfits from several
+  angles and at profile size. Share a gallery or before-and-after comparison
+  so the user can judge the result.
+
 ## Protect users and data
 
 - Enforce authorization on the server for each resource and realtime recipient.
@@ -97,6 +115,10 @@ The suites create and drop temporary databases. Never point them at production.
 Report what passed, what failed and any checks you could not run.
 
 ## Commit and push identity
+
+When the user confirms a push, default to pushing directly to `master`
+without opening a PR unless they request a different workflow. Verify the
+remote commit after pushing.
 
 Use `Codex <codex@openai.com>` as both Git author and committer for every
 commit you create. Do not add personal attribution or co-author trailers.
