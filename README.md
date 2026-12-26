@@ -1,0 +1,96 @@
+# SocialMedia
+
+SocialMedia là ứng dụng mạng xã hội có giao diện tiếng Việt. Người dùng có thể theo dõi nhau, chia sẻ bài viết kèm ảnh và nhắn tin riêng. Trang **Hệ thống** tại `/system` cho phép xem sơ đồ kiến trúc và tìm hiểu đường đi của một yêu cầu từ trình duyệt đến cơ sở dữ liệu ngay cả khi chưa đăng nhập.
+
+## Tính năng
+
+- **Bảng tin** — Đăng bài, thêm ảnh, thích, bình luận và lưu bài để đọc lại.
+- **Khám phá** — Tìm người dùng, theo dõi tài khoản và tùy chỉnh ảnh đại diện trên trang cá nhân.
+- **Trò chuyện** — Gửi tin nhắn riêng và xem trạng thái trực tuyến được cập nhật theo thời gian thực qua SignalR.
+- **Kiểm duyệt** — Người dùng có thể báo cáo nội dung. Kiểm duyệt viên xử lý báo cáo tại `/moderation`.
+
+## Chạy trên máy phát triển
+
+Các lệnh dưới đây dùng Bash trên Linux hoặc WSL. Cài Git, .NET SDK 10, Node.js 22 kèm npm, Docker có Compose v2 hỗ trợ `--wait`, OpenSSL và tmux. Khởi động Docker trước khi chạy.
+
+```bash
+git clone https://github.com/HieuLe832/SocialMedia.git
+cd SocialMedia
+./start-dev.sh
+```
+
+[Lệnh khởi động](start-dev.sh) mở hai khung trong phiên tmux `socialmedia-dev`. Một khung cài các gói npm và chạy Vite. Khung còn lại tạo `.env` từ [mẫu](.env.example) nếu tệp chưa tồn tại, sinh khóa ký JWT, khởi động PostgreSQL 17, áp dụng migration của EF Core rồi chạy API.
+
+Nếu không dùng tmux, mở hai terminal ở thư mục gốc và chạy `./start-dev.sh --backend` ở một terminal, `./start-dev.sh --frontend` ở terminal còn lại.
+
+| Dịch vụ | Địa chỉ mặc định |
+| --- | --- |
+| Giao diện React | [http://localhost:5173](http://localhost:5173) |
+| API ASP.NET Core | `http://localhost:5080/api/v1` |
+| Đặc tả OpenAPI trong môi trường Development | [http://localhost:5080/openapi/v1.json](http://localhost:5080/openapi/v1.json) |
+| PostgreSQL | `127.0.0.1:55432` |
+
+**Thử lần đầu** — Đợi API khởi động, mở [trang đăng ký](http://localhost:5173/register) và tạo tài khoản. Đăng một bài có ảnh, chọn **Lưu** rồi mở **Đã lưu** để xem lại. Để thử nhắn tin, đăng ký tài khoản thứ hai trong cửa sổ riêng tư và tìm tài khoản đầu tiên trong **Khám phá**.
+
+### Cấu hình và dừng dịch vụ
+
+- Nếu đổi cổng, tên cơ sở dữ liệu hoặc thông tin đăng nhập PostgreSQL trong `.env`, cập nhật cả `ConnectionStrings__DefaultConnection`. Giữ `Auth__SigningKey` bí mật và không commit `.env`.
+- [Vite](frontend/vite.config.ts) chuyển tiếp `/api` và `/uploads` đến API. Nếu API dùng cổng khác, đặt `SOCIALMEDIA_API_TARGET` trong `frontend/.env.local` rồi khởi động lại Vite.
+- Để tách khỏi tmux và giữ ứng dụng chạy, nhấn `Ctrl+B` rồi `D`. Quay lại bằng `tmux attach -t socialmedia-dev`.
+- Để dừng, chạy `tmux kill-session -t socialmedia-dev` hoặc nhấn `Ctrl+C` ở từng terminal nếu chạy riêng. Sau đó chạy `docker compose stop db` để dừng PostgreSQL và giữ dữ liệu.
+
+## Kiểm thử
+
+Chạy từ thư mục gốc. Các bài kiểm thử giao diện với Vitest và bước build không cần API đang chạy.
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+cd ..
+```
+
+Kiểm thử tích hợp và Playwright cần máy chủ PostgreSQL cho phép tài khoản kiểm thử **tạo cơ sở dữ liệu**. Bộ kiểm thử tạo và xóa cơ sở dữ liệu tạm. Chỉ dùng máy chủ dành cho phát triển hoặc kiểm thử.
+
+Sau khi chạy `start-dev.sh`, có thể dùng lại PostgreSQL cục bộ và chuỗi kết nối trong `.env` ở thư mục gốc.
+
+```bash
+docker compose up -d --wait db
+source .env
+export SOCIALMEDIA_TEST_POSTGRES="$ConnectionStrings__DefaultConnection"
+
+dotnet restore SocialMedia.slnx
+dotnet test SocialMedia.slnx --no-restore --configuration Release
+
+cd frontend
+npx playwright install --with-deps chromium
+npm run test:e2e
+```
+
+[Script Playwright](frontend/tests/run-e2e.sh) tự khởi động API riêng trên cổng `5087`. Xem [quy trình CI](.github/workflows/test.yml) để biết cách chạy kiểm thử trên GitHub Actions.
+
+## Chạy bản demo bằng Docker
+
+Bản demo đóng gói cả giao diện, API và PostgreSQL. Chỉ cần Git, Bash, OpenSSL và Docker Compose v2. Chạy từ thư mục gốc của repo.
+
+```bash
+./deploy/scripts/prepare.sh
+./deploy/scripts/demo.sh up -d --build
+./deploy/scripts/ca.sh .demo/root.crt
+curl --cacert .demo/root.crt https://localhost:8443/
+```
+
+Mở [https://localhost:8443](https://localhost:8443). Caddy dùng chứng chỉ do CA nội bộ cấp nên trình duyệt có thể cảnh báo nếu chưa tin cậy CA này. Lệnh `curl` ở trên dùng chứng chỉ CA của bản demo để xác minh kết nối. Dừng các dịch vụ bằng `./deploy/scripts/demo.sh down`.
+
+## Cấu trúc mã nguồn
+
+| Thư mục | Nội dung |
+| --- | --- |
+| [frontend/src](frontend/src) | Giao diện React và TypeScript, định tuyến, truy vấn dữ liệu với TanStack Query và kết nối SignalR |
+| [SocialMedia.Api](backend/SocialMedia.Api) | API HTTP, xác thực, cấu hình dịch vụ và các hub SignalR |
+| [SocialMedia.Application](backend/SocialMedia.Application) | Các chức năng ứng dụng và giao diện dịch vụ |
+| [SocialMedia.Domain](backend/SocialMedia.Domain) | Thực thể và quy tắc nghiệp vụ |
+| [SocialMedia.Infrastructure](backend/SocialMedia.Infrastructure) | Truy cập PostgreSQL bằng EF Core và quản lý migration |
+| [SocialMedia.Tests](backend/SocialMedia.Tests) và [frontend/tests](frontend/tests) | Kiểm thử backend, giao diện và luồng sử dụng trên trình duyệt |
+| [deploy](deploy) | Dockerfile, cấu hình Caddy, giám sát, sao lưu và khôi phục bản demo |
