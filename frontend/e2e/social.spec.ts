@@ -14,6 +14,48 @@ async function register(page: Page, username: string, name: string) {
   await expect(page.getByRole("heading", { name: "Bảng tin" })).toBeVisible();
 }
 
+test("saves a textured accessory as a profile avatar and restores the selection", async ({
+  page,
+}) => {
+  await register(page, "e2e_avatar", "Avatar tester");
+  await page.goto("/settings");
+  const studio = page.getByRole("region", { name: "Ảnh đại diện" });
+  await studio.getByRole("button", { name: "Phụ kiện" }).click();
+  await studio.getByRole("button", { name: "Vai & lưng" }).click();
+  await expect(studio.locator(".avatar-skin-card")).toHaveCount(9);
+  const wings = studio.getByRole("button", { name: "Đôi cánh băng" });
+  const stage = studio.locator(".avatar-stage > canvas");
+  const before = await stage.evaluate((canvas: HTMLCanvasElement) =>
+    canvas.toDataURL(),
+  );
+  await wings.click();
+  await expect(wings).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() =>
+      stage.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
+    )
+    .not.toBe(before);
+
+  await studio.getByRole("button", { name: "Lưu avatar" }).click();
+  await expect(studio.getByText("Đã cập nhật ảnh đại diện.")).toBeVisible();
+  await page.reload();
+  await studio.getByRole("button", { name: "Phụ kiện" }).click();
+  await expect(wings).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    studio.getByRole("button", { name: "Lưu avatar" }),
+  ).toBeDisabled();
+  const image = studio.locator(".avatar-studio-header img");
+  await expect(image).toHaveAttribute(
+    "src",
+    /catalog-[0-4]{5}40-[a-f0-9]{32}\.png$/,
+  );
+  await expect
+    .poll(() =>
+      image.evaluate((avatar: HTMLImageElement) => avatar.naturalWidth),
+    )
+    .toBe(360);
+});
+
 test("system map is accessible without signing in and supports mobile exploration", async ({
   page,
   browser,

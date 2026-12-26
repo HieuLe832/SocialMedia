@@ -26,6 +26,11 @@ import type {
   UserSummary,
 } from "../api/types";
 import { useAuth } from "../app/auth";
+import {
+  accessoryGroups,
+  avatarAccessories,
+  type AccessoryGroup,
+} from "../components/avatar-accessories";
 import { avatarSkins, avatarSkinUrl } from "../components/avatar-skins";
 import {
   catalog,
@@ -324,11 +329,13 @@ function AvatarSettings() {
   const saved = appearanceFromUrl(user.avatarUrl, user.id);
   const [draft, setDraft] = useState<AvatarAppearance | null>(null);
   const [category, setCategory] = useState<AvatarCategory | "outfits">("face");
+  const [group, setGroup] = useState<AccessoryGroup | null>(null);
   const [angle, setAngle] = useState(20);
   const appearance = draft ?? saved;
   const code = encodeAppearance(appearance);
   const savedCode = catalogCodeFromUrl(user.avatarUrl);
   const active = catalog.find((part) => part.key === category);
+  const activeGroup = group ?? avatarAccessories[appearance.accessory].group;
   const save = useAction(
     async (value: AvatarAppearance | File) => {
       const data = new FormData();
@@ -351,6 +358,7 @@ function AvatarSettings() {
   const select = (look: AvatarAppearance) => {
     save.reset();
     setDraft(look);
+    setGroup(null);
   };
   return (
     <section className="avatar-studio" aria-label="Ảnh đại diện">
@@ -433,12 +441,34 @@ function AvatarSettings() {
                 key={part.key}
                 className={category === part.key ? "active" : ""}
                 aria-pressed={category === part.key}
-                onClick={() => setCategory(part.key)}
+                onClick={() => {
+                  setCategory(part.key);
+                  setGroup(null);
+                }}
               >
                 {part.label}
               </button>
             ))}
           </div>
+          {category === "accessory" && (
+            <div
+              className="avatar-categories"
+              role="group"
+              aria-label="Nhóm phụ kiện"
+            >
+              {Object.values(accessoryGroups).map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  className={activeGroup === name ? "active" : ""}
+                  aria-pressed={activeGroup === name}
+                  onClick={() => setGroup(name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="avatar-skin-grid">
             {category === "outfits"
               ? avatarSkins.map((skin) => {
@@ -467,6 +497,11 @@ function AvatarSettings() {
                   );
                 })
               : active?.items.map((name, index) => {
+                  const accessory =
+                    active.key === "accessory"
+                      ? avatarAccessories[index]
+                      : undefined;
+                  if (accessory && accessory.group !== activeGroup) return null;
                   const look = { ...appearance, [active.key]: index };
                   const chosen = appearance[active.key] === index;
                   return (
@@ -476,15 +511,20 @@ function AvatarSettings() {
                       className="avatar-skin-card"
                       aria-pressed={chosen}
                       disabled={save.isPending}
-                      onClick={() => select(look)}
+                      onClick={() => {
+                        select(look);
+                        if (accessory)
+                          setAngle(accessory.view === "back" ? 155 : 20);
+                      }}
                     >
                       <AvatarModel
                         appearance={look}
                         portrait={
-                          active.key !== "pants" &&
-                          active.key !== "shirt" &&
-                          !(active.key === "accessory" && index === 4)
+                          accessory
+                            ? accessory.view === "portrait"
+                            : active.key !== "pants" && active.key !== "shirt"
                         }
+                        angle={accessory?.view === "back" ? 155 : undefined}
                         size={160}
                       />
                       <span>{name}</span>
@@ -513,6 +553,7 @@ function AvatarSettings() {
             disabled={save.isPending}
             onClick={() => {
               setDraft(null);
+              setGroup(null);
               save.reset();
             }}
           >

@@ -1,4 +1,5 @@
 import type { AvatarAppearance } from "./avatar-catalog";
+import { accessoryGroups, avatarAccessories } from "./avatar-accessories";
 
 type Point = [number, number, number];
 type Paint = (context: CanvasRenderingContext2D) => void;
@@ -11,6 +12,7 @@ type Box = {
   d: number;
   color: string;
   paint?: Paint;
+  paintBack?: Paint;
   bias?: number;
 };
 type Surface = {
@@ -345,6 +347,25 @@ function model(look: AvatarAppearance): Box[] {
     add(0.07, 2.63, 0.61, 0.55, 0.36, 0.22, "#f15076");
     add(-0.1, 2.69, 0.78, 0.2, 0.23, 0.14, "#ce315b");
   }
+  const accessory = avatarAccessories[look.accessory];
+  const headOffset =
+    accessory?.group === accessoryGroups.head
+      ? [4.97, 5.54, 5.38, 5.51, 5.46][look.hair]
+      : 0;
+  for (const [x, y, z, w, h, d, color, paint] of accessory?.pieces ?? []) {
+    boxes.push({
+      x,
+      y: y + headOffset,
+      z,
+      w,
+      h,
+      d,
+      color,
+      paint,
+      paintBack: accessory?.view === "back" ? paint : undefined,
+      bias: z >= 0.61 ? 0.1 : 0,
+    });
+  }
   return boxes;
 }
 
@@ -374,8 +395,19 @@ export function drawAvatar(
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw);
   const tilt = 0.29;
-  const scale = size * (portrait ? 0.29 : 0.151);
-  const mid = portrait ? 4.12 : 2.82;
+  const accessory = avatarAccessories[look.accessory];
+  const tallHat = accessory?.group === accessoryGroups.head;
+  let zoom = portrait ? 0.29 : 0.151;
+  let mid = portrait ? 4.12 : 2.82;
+  if (tallHat) {
+    [zoom, mid] = portrait ? [0.22, 4.5] : [0.135, 3.15];
+  } else if (
+    portrait &&
+    (accessory?.group === accessoryGroups.neck || accessory?.view === "back")
+  ) {
+    [zoom, mid] = [0.215, 3.83];
+  }
+  const scale = size * zoom;
   const project = ([x, y, z]: Point): [number, number] => [
     size / 2 + (x * cos - z * sin) * scale,
     size * 0.51 + (-y + mid + (x * sin + z * cos) * tilt) * scale,
@@ -402,7 +434,9 @@ export function drawAvatar(
     ctx.restore();
   }
   const surfaces: Surface[] = [];
-  for (const { x, y, z, w, h, d, color, paint, bias = 0 } of model(look)) {
+  for (const { x, y, z, w, h, d, color, paint, paintBack, bias = 0 } of model(
+    look,
+  )) {
     const a: Point = [x, y + h, z + d],
       b: Point = [x + w, y + h, z + d],
       c: Point = [x + w, y, z + d],
@@ -422,7 +456,7 @@ export function drawAvatar(
           corners.reduce((sum, p) => sum + depth(p), 0) / corners.length + bias,
       });
     if (cos >= 0) add([a, b, c, e], 0.99, paint);
-    else add([backB, backA, backE, backC], 0.9);
+    else add([backB, backA, backE, backC], 0.9, paintBack);
     add([backA, backB, b, a], 1.15);
     if (sin >= 0) add([b, backB, backC, c], 0.76);
     else add([backA, a, e, backE], 0.8);

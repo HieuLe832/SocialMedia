@@ -318,11 +318,15 @@ public sealed class AuthProfileTests : ApiTest
         var selected = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("012344"));
         Assert.StartsWith("/uploads/avatars/catalog-012344-", selected.AvatarUrl);
         Assert.Equal(image, await Client().GetByteArrayAsync(selected.AvatarUrl));
+        var expanded = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("0123440"));
+        Assert.StartsWith("/uploads/avatars/catalog-0123440-", expanded.AvatarUrl);
+        Assert.Equal(image, await Client().GetByteArrayAsync(expanded.AvatarUrl));
         await Expect(alice, "PUT", "/users/me/avatar", 400, Upload("../bad"));
-        Assert.Equal(selected.AvatarUrl, (await Json<AccountResponse>(alice, "GET", "/users/me", 200)).AvatarUrl);
+        await Expect(alice, "PUT", "/users/me/avatar", 400, Upload("0123441"));
+        Assert.Equal(expanded.AvatarUrl, (await Json<AccountResponse>(alice, "GET", "/users/me", 200)).AvatarUrl);
         var custom = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload());
         Assert.DoesNotContain("catalog-", custom.AvatarUrl);
-        using var old = await Client().GetAsync(selected.AvatarUrl);
+        using var old = await Client().GetAsync(expanded.AvatarUrl);
         Assert.Equal(System.Net.HttpStatusCode.NotFound, old.StatusCode);
     }
 }

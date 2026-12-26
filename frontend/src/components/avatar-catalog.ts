@@ -1,4 +1,5 @@
 import { avatarSkinFromUrl, defaultAvatarSkin } from "./avatar-skins";
+import { avatarAccessories } from "./avatar-accessories";
 
 export const catalog = [
   {
@@ -29,7 +30,7 @@ export const catalog = [
   {
     key: "accessory",
     label: "Phụ kiện",
-    items: ["Không", "Kính ngố", "Tai nghe", "Vịt trên vai", "Nơ siêu to"],
+    items: avatarAccessories.map(({ name }) => name),
   },
 ] as const;
 
@@ -48,19 +49,32 @@ const looks: Record<string, string> = {
 };
 
 export function encodeAppearance(appearance: AvatarAppearance) {
-  return catalog.map(({ key }) => appearance[key]).join("");
+  return catalog
+    .map(({ key }) => {
+      const value = appearance[key];
+      return key === "accessory" && value >= 5
+        ? String(value).padStart(2, "0")
+        : value;
+    })
+    .join("");
 }
 
 export function decodeAppearance(code: string): AvatarAppearance {
   return Object.fromEntries(
-    catalog.map(({ key }, index) => [key, Number(code[index])]),
+    catalog.map(({ key }, index) => [
+      key,
+      Number(key === "accessory" ? code.slice(index) : code[index]),
+    ]),
   ) as AvatarAppearance;
 }
 
 export function catalogCodeFromUrl(url: string | null) {
-  return url?.match(
-    /^\/uploads\/avatars\/catalog-([0-4]{6})-[a-f0-9]{32}\.(?:png|webp|jpg)$/,
+  const code = url?.match(
+    /^\/uploads\/avatars\/catalog-([0-4]{5}(?:[0-4]|[0-9]{2}))-[a-f0-9]{32}\.(?:png|webp|jpg)$/,
   )?.[1];
+  if (!code || code.length === 6) return code;
+  const accessory = Number(code.slice(5));
+  if (accessory >= 5 && accessory < avatarAccessories.length) return code;
 }
 
 export function appearanceFromUrl(url: string | null, identity: string) {

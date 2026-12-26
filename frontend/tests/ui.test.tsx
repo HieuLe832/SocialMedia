@@ -134,6 +134,55 @@ it("mixes catalog parts and saves the rendered avatar with the selected appearan
   ).toBeTruthy();
 });
 
+it("saves an expanded accessory and reopens its group with the accessory selected", async () => {
+  const avatarUrl = (code: string) =>
+    `/uploads/avatars/catalog-${code}-${"a".repeat(32)}.png`;
+  let account = { ...user, avatarUrl: avatarUrl("012342") };
+  api.setSession({ ...login, user: account });
+  vi.spyOn(api, "get").mockImplementation(async (path) =>
+    path === "/users/me" ? account : { items: [], unreadCount: 0 },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+    (callback) => callback(new Blob(["avatar"], { type: "image/png" })),
+  );
+  vi.spyOn(api, "request").mockImplementation(async (path, init) => {
+    expect(path).toBe("/users/me/avatar");
+    const data = init?.body as FormData;
+    expect(data.get("image")).toBeInstanceOf(File);
+    expect(data.get("catalog")).toBe("0123440");
+    account = { ...account, avatarUrl: avatarUrl("0123440") };
+    return account;
+  });
+
+  const openAccessories = async () => {
+    const studio = within(
+      await screen.findByRole("region", { name: "Ảnh đại diện" }),
+    );
+    fireEvent.click(studio.getByRole("button", { name: "Phụ kiện" }));
+    return studio;
+  };
+  const view = renderApp("/settings");
+  const studio = await openAccessories();
+  expect(
+    studio.getByRole("button", { name: "Tai nghe", pressed: true }),
+  ).toBeTruthy();
+  fireEvent.click(studio.getByRole("button", { name: "Vai & lưng" }));
+  fireEvent.click(studio.getByRole("button", { name: "Đôi cánh băng" }));
+  fireEvent.click(studio.getByRole("button", { name: "Lưu avatar" }));
+  await studio.findByText("Đã cập nhật ảnh đại diện.");
+  view.unmount();
+
+  renderApp("/settings");
+  const reopened = await openAccessories();
+  expect(
+    reopened.getByRole("button", { name: "Đôi cánh băng", pressed: true }),
+  ).toBeTruthy();
+  expect(
+    (reopened.getByRole("button", { name: "Lưu avatar" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+});
+
 it("redirects guests to login and supports navigation to registration", async () => {
   vi.spyOn(api, "refresh").mockResolvedValue(null);
   renderApp("/bookmarks");

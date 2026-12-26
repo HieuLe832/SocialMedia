@@ -32,7 +32,7 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
     public async Task<AccountResult> UpdateAsync(Guid id, Stream image, long length, CancellationToken cancellationToken, string? catalog = null)
     {
         using var layerActivity = LayerActivity.Start("AvatarCommands.UpdateAsync");
-        if (catalog is not null && (catalog.Length != 6 || catalog.Any(part => part is < '0' or > '4')))
+        if (catalog is not null && !IsCatalogCode(catalog))
             throw new UseCaseException(ErrorKind.Validation, "Invalid avatar catalog selection.");
         var snapshot = await accounts.GetActiveAsync(id);
         var url = await storage.SaveAsync(image, length, cancellationToken, catalog);
@@ -48,5 +48,19 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
         }
         storage.Delete(snapshot.Account.AvatarUrl);
         return result;
+    }
+
+    private static bool IsCatalogCode(string code)
+    {
+        if (code.Length is not (6 or 7) || code[..5].Any(part => part is < '0' or > '4'))
+            return false;
+        if (code.Length == 6)
+            return code[5] is >= '0' and <= '4';
+
+        // Expanded accessory IDs are two ASCII digits. Keep the range in sync with avatar-accessories.ts.
+        if (code[5] is < '0' or > '9' || code[6] is < '0' or > '9')
+            return false;
+        var accessory = (code[5] - '0') * 10 + (code[6] - '0');
+        return accessory is >= 5 and <= 40;
     }
 }
