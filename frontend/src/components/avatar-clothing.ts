@@ -51,6 +51,33 @@ const motifs = {
     ".22211..",
     ".2...111",
   ],
+  drumstick: [
+    ".....111",
+    "....1111",
+    "...11111",
+    "..21111.",
+    ".22.11..",
+    "22......",
+    "22......",
+  ],
+  warning: [
+    "...222...",
+    "..2.1.2..",
+    ".2..1..2.",
+    "2...1...2",
+    "2.......2",
+    "2...1...2",
+    ".2222222.",
+  ],
+  shrug: [
+    "..1111..",
+    ".11..11.",
+    ".....11.",
+    "....11..",
+    "...11...",
+    "........",
+    "...11...",
+  ],
   key: [".111...", "11.11..", "11.11..", ".111111", "....1.1"],
 };
 
@@ -68,7 +95,9 @@ type ShirtPattern =
   | "knit"
   | "armor"
   | "flannel"
-  | "blazer";
+  | "blazer"
+  | "lab"
+  | "belly";
 type Shirt = {
   name: string;
   pattern: ShirtPattern;
@@ -258,6 +287,58 @@ export const texturedShirts: readonly Shirt[] = [
     accent: "#e6be68",
     motif: "key",
   },
+  {
+    name: "Bộ lông hamster xám",
+    pattern: "belly",
+    base: "#777786",
+    trim: "#c5b9aa",
+    accent: "#a29387",
+  },
+  {
+    name: "Bộ lông hamster vàng",
+    pattern: "belly",
+    base: "#c98a4f",
+    trim: "#eed1a3",
+    accent: "#cfac7b",
+  },
+  {
+    name: "Áo blouse trực đêm",
+    pattern: "lab",
+    base: "#e9e7d9",
+    trim: "#a5bac1",
+    accent: "#688389",
+  },
+  {
+    name: "Đồng phục ca gà rán",
+    pattern: "graphic",
+    base: "#a84947",
+    trim: "#f7c872",
+    accent: "#fff0cf",
+    motif: "drumstick",
+  },
+  {
+    name: "Áo bụng T-Rex",
+    pattern: "belly",
+    base: "#729a53",
+    trim: "#ceca7b",
+    accent: "#92a455",
+  },
+  {
+    name: "Áo mạng lag",
+    pattern: "graphic",
+    base: "#384657",
+    trim: "#f67767",
+    accent: "#f6d580",
+    motif: "warning",
+  },
+  {
+    name: "Áo dấu hỏi",
+    pattern: "graphic",
+    base: "#62539a",
+    trim: "#f9e3bc",
+    accent: "#e3b59b",
+    motif: "shrug",
+  },
 ];
 
 export function shirtTexture(
@@ -317,6 +398,46 @@ export function shirtTexture(
     }
 
     switch (pattern) {
+      case "lab":
+        art(
+          [
+            "...2222...",
+            "..222222..",
+            ".12..21...",
+            ".112211...",
+            "..1111....",
+          ],
+          3,
+          0,
+        );
+        fill(accent, 7, 4, 2, 12);
+        fill(trim, 1, 8, 5, 1);
+        fill(trim, 10, 7, 5, 6);
+        fill(base, 11, 8, 3, 4);
+        fill("#a76167", 12, 9, 1, 2);
+        fill("#a76167", 11, 10, 3, 1);
+        break;
+      case "belly":
+        art(
+          [
+            "....1111....",
+            "..11111111..",
+            ".1111111111.",
+            ".1111111111.",
+            "111111111111",
+            "111111111111",
+            "111111111111",
+            "111111111111",
+            ".1111111111.",
+            ".1111111111.",
+            "..11111111..",
+          ],
+          2,
+          4,
+          [trim],
+        );
+        for (const y of [7, 10, 13]) fill(accent, 5, y, 6, 0.55);
+        break;
       case "graphic":
         if (motif) {
           const mark = motifs[motif];

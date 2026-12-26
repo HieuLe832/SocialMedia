@@ -1,4 +1,14 @@
 export type AvatarPaint = (ctx: CanvasRenderingContext2D) => void;
+export type AvatarPiece = [
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  depth: number,
+  color: string,
+  paint?: AvatarPaint,
+];
 
 export function pixelRect(
   ctx: CanvasRenderingContext2D,

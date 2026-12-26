@@ -1,3 +1,9 @@
+import { gagAccessories } from "./avatar-meme-costumes";
+import type {
+  AvatarPaint as Paint,
+  AvatarPiece as Piece,
+} from "./avatar-texture";
+
 // Array positions are saved in avatar URLs. Append new accessories without reordering.
 export const accessoryGroups = {
   basic: "Cơ bản",
@@ -5,21 +11,10 @@ export const accessoryGroups = {
   face: "Kính & mặt nạ",
   neck: "Cổ & ngực",
   back: "Vai & lưng",
+  props: "Đạo cụ",
 } as const;
 export type AccessoryGroup =
   (typeof accessoryGroups)[keyof typeof accessoryGroups];
-type Paint = (ctx: CanvasRenderingContext2D) => void;
-type Piece = [
-  x: number,
-  y: number,
-  z: number,
-  width: number,
-  height: number,
-  depth: number,
-  color: string,
-  paint?: Paint,
-];
-
 type Accessory = {
   name: string;
   group: AccessoryGroup;
@@ -1295,4 +1290,10 @@ export const avatarAccessories: readonly Accessory[] = [
       ],
     ],
   },
+  ...gagAccessories.map(({ name, pieces }) => ({
+    name,
+    pieces,
+    group: accessoryGroups.props,
+    view: "body" as const,
+  })),
 ];

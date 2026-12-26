@@ -37,6 +37,8 @@ import {
   avatarOutfits,
   catalogCodeFromUrl,
   encodeAppearance,
+  firstCostumeBottom,
+  firstCostumeHead,
   randomAppearance,
   type AvatarAppearance,
   type AvatarCategory,
@@ -472,6 +474,11 @@ function AvatarSettings() {
               ))}
             </div>
           )}
+          {category === "face" && appearance.hair >= firstCostumeHead && (
+            <small className="avatar-catalog-note">
+              Đầu hóa trang đang che khuôn mặt.
+            </small>
+          )}
           <div
             className="avatar-skin-grid"
             key={category === "accessory" ? activeGroup : category}
@@ -517,7 +524,22 @@ function AvatarSettings() {
                       : undefined;
                   const thumbnail = accessory
                     ? look
-                    : { ...look, accessory: 0 };
+                    : {
+                        ...look,
+                        accessory: 0,
+                        hair:
+                          look.hair >= firstCostumeHead &&
+                          (active.key === "skin" || active.key === "face")
+                            ? 0
+                            : look.hair,
+                        pants:
+                          look.pants >= firstCostumeBottom &&
+                          (active.key === "skin" ||
+                            active.key === "face" ||
+                            active.key === "hair")
+                            ? 0
+                            : look.pants,
+                      };
                   return (
                     <button
                       type="button"

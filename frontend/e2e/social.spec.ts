@@ -64,13 +64,13 @@ test("mixes the new catalog parts and keeps them after reload", async ({
   const studio = page.getByRole("region", { name: "Ảnh đại diện" });
 
   await studio.getByRole("button", { name: "Phối sẵn" }).click();
-  await expect(studio.locator(".avatar-skin-card")).toHaveCount(24);
+  await expect(studio.locator(".avatar-skin-card")).toHaveCount(34);
   await studio.getByRole("button", { name: "Bướm hoàng hôn" }).click();
 
   const selections = [
     ["Màu da", "Xanh đêm sao"],
     ["Khuôn mặt", "Cười ma mị"],
-    ["Tóc & mũ", "Tóc xoăn tím kẹo"],
+    ["Tóc & đầu", "Tóc xoăn tím kẹo"],
     ["Áo", "Blazer khóa vàng"],
     ["Quần & giày", "Quần dã ngoại mùa đông"],
   ] as const;
@@ -110,6 +110,54 @@ test("mixes the new catalog parts and keeps them after reload", async ({
     "src",
     /catalog-v2282820282052-[a-f0-9]{32}\.png$/,
   );
+});
+
+test("saves a costume head, shirt, toilet and prop from separate catalog categories", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await register(page, "e2e_costume_mix", "Costume tester");
+  await page.goto("/settings");
+  const studio = page.getByRole("region", { name: "Ảnh đại diện" });
+  await studio.getByRole("button", { name: "Phối sẵn" }).click();
+  await studio.getByRole("button", { name: "T-Rex ngồi bồn cầu" }).click();
+
+  const selections = [
+    ["Tóc & đầu", "Đầu hamster mặt lạnh"],
+    ["Áo", "Áo blouse trực đêm"],
+  ] as const;
+  for (const [category, item] of selections) {
+    await studio.getByRole("button", { name: category, exact: true }).click();
+    await studio.getByRole("button", { name: item, exact: true }).click();
+  }
+  await studio.getByRole("button", { name: "Phụ kiện" }).click();
+  await studio.getByRole("button", { name: "Đạo cụ", exact: true }).click();
+  await studio.getByRole("button", { name: "Bảng khám bệnh" }).click();
+  await studio.getByRole("button", { name: "Lưu avatar" }).click();
+  await expect(studio.getByText("Đã cập nhật ảnh đại diện.")).toBeVisible();
+
+  await page.reload();
+  for (const [category, item] of [
+    ...selections,
+    ["Quần & giày", "Bồn cầu di động"],
+  ]) {
+    await studio.getByRole("button", { name: category, exact: true }).click();
+    await expect(studio.getByRole("button", { name: item })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+  await studio.getByRole("button", { name: "Phụ kiện" }).click();
+  await expect(
+    studio.getByRole("button", { name: "Bảng khám bệnh" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(studio.locator(".avatar-studio-header img")).toHaveAttribute(
+    "src",
+    /catalog-v2253321312153-[a-f0-9]{32}\.png$/,
+  );
+  await expect(
+    studio.getByRole("button", { name: "Lưu avatar" }),
+  ).toBeDisabled();
 });
 
 test("system map is accessible without signing in and supports mobile exploration", async ({

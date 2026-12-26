@@ -35,11 +35,11 @@ it.each([
   "0123404",
   "0123441",
   "v2292820282052",
-  "v2282920282052",
-  "v2282821282052",
-  "v2282820292052",
-  "v2282820282152",
-  "v2282820282053",
+  "v2283920282052",
+  "v2282829282052",
+  "v2282820362052",
+  "v2282820282352",
+  "v2282820282055",
   "v228282028205",
   "v22828202820x2",
   "v2000000000000",
@@ -49,13 +49,30 @@ it.each([
 
 it("uses the six catalog categories and offers valid, distinct outfits", () => {
   expect(catalog.map(({ items }) => items.length)).toEqual([
-    29, 29, 21, 29, 21, 53,
+    29, 39, 29, 36, 23, 55,
   ]);
-  expect(avatarOutfits).toHaveLength(24);
+  expect(avatarOutfits).toHaveLength(34);
   const codes = avatarOutfits.map(({ appearance }) => {
     const code = encodeAppearance(appearance);
     expect(appearanceFromUrl(avatarUrl(code), "alice")).toEqual(appearance);
     return code;
   });
   expect(new Set(codes).size).toBe(avatarOutfits.length);
+});
+
+it("mixes the hamster head, T-Rex shirt, toilet and doctor prop independently", () => {
+  const appearance = {
+    skin: 25,
+    face: 33,
+    hair: 21,
+    shirt: 33,
+    pants: 21,
+    accessory: 53,
+  };
+  const code = encodeAppearance(appearance);
+  expect(code).toBe("v2253321332153");
+  expect(appearanceFromUrl(avatarUrl(code), "alice")).toEqual(appearance);
+  expect(avatarOutfits.some(({ name }) => name === "T-Rex ngồi bồn cầu")).toBe(
+    true,
+  );
 });

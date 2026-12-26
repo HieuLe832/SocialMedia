@@ -11,7 +11,12 @@ import {
 } from "./avatar-features";
 import { texturedPants, texturedShirts } from "./avatar-clothing";
 
+import { costumeBottoms, costumeHeads } from "./avatar-meme-costumes";
+import { reactionFaces } from "./avatar-reactions";
+
 export const legacyPartCount = 5;
+export const firstCostumeHead = legacyPartCount + avatarHairstyles.length;
+export const firstCostumeBottom = legacyPartCount + texturedPants.length;
 const lastLegacyAccessory = 40;
 const expandedPrefix = "v2";
 
@@ -31,11 +36,12 @@ export const catalog = [
       "Hốt hoảng",
       "Lêu lêu",
       ...pixelFaces.map(({ name }) => name),
+      ...reactionFaces.map(({ name }) => name),
     ],
   },
   {
     key: "hair",
-    label: "Tóc & mũ",
+    label: "Tóc & đầu",
     items: [
       "Đầu trơn",
       "Tóc rối",
@@ -43,6 +49,7 @@ export const catalog = [
       "Tai mèo",
       "Tóc hồng",
       ...avatarHairstyles.map(({ name }) => name),
+      ...costumeHeads.map(({ name }) => name),
     ],
   },
   {
@@ -67,6 +74,7 @@ export const catalog = [
       "Chấm bi",
       "Quần đen",
       ...texturedPants.map(({ name }) => name),
+      ...costumeBottoms.map(({ name }) => name),
     ],
   },
   {
@@ -158,6 +166,16 @@ const themedOutfits: readonly [
   ["Cáo cuối thu", [12, 23, 19, 27, 16, 46]],
   ["Bướm hoàng hôn", [21, 15, 14, 16, 18, 52]],
   ["Cuối tuần ở biển", [19, 27, 16, 11, 17, 0]],
+  ["Hamster mặt lạnh", [24, 30, 21, 29, 20, 0]],
+  ["Hamster cười xỉu", [10, 37, 22, 30, 11, 0]],
+  ["Bác sĩ bồ câu", [24, 38, 23, 31, 4, 53]],
+  ["T-Rex ngồi bồn cầu", [25, 33, 24, 33, 21, 0]],
+  ["Ca đêm ở quán gà", [0, 29, 25, 32, 6, 0]],
+  ["Mèo mất tín hiệu", [27, 35, 26, 34, 10, 0]],
+  ["Cá đang tải", [23, 32, 27, 35, 17, 0]],
+  ["Chủ tịch ghế nhựa", [10, 29, 5, 32, 22, 0]],
+  ["Ngỗng cướp bữa trưa", [8, 34, 10, 35, 5, 54]],
+  ["Sếp nồi cơm", [24, 38, 28, 17, 15, 0]],
 ];
 
 export const avatarOutfits = [

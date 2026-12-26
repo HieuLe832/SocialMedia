@@ -1,4 +1,9 @@
-import { type AvatarAppearance, legacyPartCount } from "./avatar-catalog";
+import {
+  type AvatarAppearance,
+  firstCostumeBottom,
+  firstCostumeHead,
+  legacyPartCount,
+} from "./avatar-catalog";
 import { accessoryGroups, avatarAccessories } from "./avatar-accessories";
 import {
   pantsTexture,
@@ -14,6 +19,8 @@ import {
   paintPixelFace,
   pixelFaces,
 } from "./avatar-features";
+import { costumeBottoms, costumeHeads } from "./avatar-meme-costumes";
+import { paintReaction, reactionFaces } from "./avatar-reactions";
 import type { AvatarPaint as Paint } from "./avatar-texture";
 
 type Point = [number, number, number];
@@ -163,10 +170,13 @@ function paintLegacyFace(
 function face(appearance: AvatarAppearance): Paint {
   const skin = avatarSkinTones[appearance.skin];
   const expression = pixelFaces[appearance.face - legacyPartCount];
+  const reaction =
+    reactionFaces[appearance.face - legacyPartCount - pixelFaces.length];
   const ink = skin.lightInk ? "#fff0db" : "#2b232e";
   return (ctx) => {
     skin.paint?.(ctx);
-    if (expression) paintPixelFace(ctx, expression, ink);
+    if (reaction) paintReaction(ctx, reaction, ink);
+    else if (expression) paintPixelFace(ctx, expression, ink);
     else paintLegacyFace(ctx, appearance.face, ink);
 
     if (appearance.accessory === 1) {
@@ -292,6 +302,8 @@ function model(look: AvatarAppearance): Box[] {
   const color = avatarSkinTones[look.skin].color;
   const shirtDesign = texturedShirts[look.shirt - legacyPartCount];
   const pantsDesign = texturedPants[look.pants - legacyPartCount];
+  const costumeBottom = costumeBottoms[look.pants - firstCostumeBottom];
+  const costumeHead = costumeHeads[look.hair - firstCostumeHead];
   const hairstyle = avatarHairstyles[look.hair - legacyPartCount];
   const top = shirtDesign?.base ?? shirtColors[look.shirt];
   const bottoms = pantsDesign?.base ?? pantsColors[look.pants];
@@ -306,36 +318,42 @@ function model(look: AvatarAppearance): Box[] {
     paint?: Paint,
     bias = 0,
   ) => boxes.push({ x, y, z, w, h, d, color, paint, bias });
-  const shorts = look.pants === 1 || pantsDesign?.shorts;
-  for (const x of [-0.9, 0.07]) {
-    add(
-      x,
-      0.12,
-      -0.58,
-      0.83,
-      0.37,
-      1.26,
-      pantsDesign?.shoe ?? (look.pants === 2 ? "#f4aa50" : "#f4f0e7"),
-      pantsDesign && shoeTexture(pantsDesign),
-    );
-    if (shorts) add(x, 0.48, -0.48, 0.81, 0.43, 0.95, color);
-    const y = shorts ? 0.91 : 0.48;
-    const paint = pantsDesign
-      ? pantsTexture(pantsDesign, x > 0)
-      : shorts
-        ? undefined
-        : pants(look);
-    boxes.push({
-      x,
-      y,
-      z: -0.48,
-      w: 0.81,
-      h: shorts ? 0.57 : 0.94,
-      d: 0.95,
-      color: bottoms,
-      paint,
-      paintSide: pantsDesign && paint,
-    });
+  if (costumeBottom) {
+    for (const [x, y, z, w, h, d, color, paint] of costumeBottom.pieces) {
+      add(x, y, z, w, h, d, color, paint);
+    }
+  } else {
+    const shorts = look.pants === 1 || pantsDesign?.shorts;
+    for (const x of [-0.9, 0.07]) {
+      add(
+        x,
+        0.12,
+        -0.58,
+        0.83,
+        0.37,
+        1.26,
+        pantsDesign?.shoe ?? (look.pants === 2 ? "#f4aa50" : "#f4f0e7"),
+        pantsDesign && shoeTexture(pantsDesign),
+      );
+      if (shorts) add(x, 0.48, -0.48, 0.81, 0.43, 0.95, color);
+      const y = shorts ? 0.91 : 0.48;
+      const paint = pantsDesign
+        ? pantsTexture(pantsDesign, x > 0)
+        : shorts
+          ? undefined
+          : pants(look);
+      boxes.push({
+        x,
+        y,
+        z: -0.48,
+        w: 0.81,
+        h: shorts ? 0.57 : 0.94,
+        d: 0.95,
+        color: bottoms,
+        paint,
+        paintSide: pantsDesign && paint,
+      });
+    }
   }
   boxes.push({
     x: -0.98,
@@ -366,44 +384,53 @@ function model(look: AvatarAppearance): Box[] {
     });
   }
   add(-0.33, 3, -0.25, 0.66, 0.39, 0.69, color);
-  add(-1, 3.32, -0.72, 2, 1.65, 1.53, color, face(look));
-  if (look.hair === 1) {
-    add(-1.04, 4.7, -0.78, 2.08, 0.4, 1.58, "#69432d");
-    add(-0.92, 5.05, -0.68, 0.77, 0.37, 1.17, "#80563b");
-    add(-0.11, 5.04, -0.55, 0.8, 0.5, 1.02, "#674433");
-    add(0.61, 4.48, -0.76, 0.43, 0.54, 1.58, "#69432d");
-    add(-0.99, 4.59, 0.6, 0.68, 0.34, 0.29, "#80563b");
-  } else if (look.hair === 2) {
-    add(-1.06, 4.71, -0.8, 2.12, 0.42, 1.66, "#e95b62");
-    add(-0.62, 5.12, -0.56, 1.24, 0.26, 1.13, "#e95b62");
-    add(-0.94, 4.71, 0.85, 1.86, 0.12, 0.62, "#f17c6e");
-  } else if (look.hair === 3) {
-    add(-1.04, 4.75, -0.77, 2.08, 0.28, 1.6, "#363746");
-    for (const x of [-0.95, 0.48]) {
-      add(x, 5.03, -0.35, 0.47, 0.48, 0.56, "#363746");
-      add(x + 0.1, 5.08, 0.21, 0.28, 0.32, 0.07, "#ed96b8");
-    }
-  } else if (look.hair === 4) {
-    add(-1.02, 4.73, -0.78, 2.04, 0.43, 1.59, "#ec81b0");
-    add(-0.72, 5.12, -0.4, 0.61, 0.31, 0.8, "#f4a7cb");
-    add(0.25, 5.12, -0.42, 0.54, 0.34, 0.82, "#f4a7cb");
-    add(-1.27, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
-    add(0.9, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
-  }
   let hairTop = legacyHairHeights[look.hair];
-  if (hairstyle) {
-    const hair = hairstylePieces(hairstyle);
-    hairTop = Math.max(...hair.map(({ y, h }) => y + h));
-    boxes.push(...hair);
+  if (costumeHead) {
+    hairTop = 0;
+    for (const [x, y, z, w, h, d, color, paint] of costumeHead.pieces) {
+      hairTop = Math.max(hairTop, y + h);
+      add(x, y, z, w, h, d, color, paint, z >= 0.61 ? 0.1 : 0);
+    }
+  } else {
+    add(-1, 3.32, -0.72, 2, 1.65, 1.53, color, face(look));
+    if (look.hair === 1) {
+      add(-1.04, 4.7, -0.78, 2.08, 0.4, 1.58, "#69432d");
+      add(-0.92, 5.05, -0.68, 0.77, 0.37, 1.17, "#80563b");
+      add(-0.11, 5.04, -0.55, 0.8, 0.5, 1.02, "#674433");
+      add(0.61, 4.48, -0.76, 0.43, 0.54, 1.58, "#69432d");
+      add(-0.99, 4.59, 0.6, 0.68, 0.34, 0.29, "#80563b");
+    } else if (look.hair === 2) {
+      add(-1.06, 4.71, -0.8, 2.12, 0.42, 1.66, "#e95b62");
+      add(-0.62, 5.12, -0.56, 1.24, 0.26, 1.13, "#e95b62");
+      add(-0.94, 4.71, 0.85, 1.86, 0.12, 0.62, "#f17c6e");
+    } else if (look.hair === 3) {
+      add(-1.04, 4.75, -0.77, 2.08, 0.28, 1.6, "#363746");
+      for (const x of [-0.95, 0.48]) {
+        add(x, 5.03, -0.35, 0.47, 0.48, 0.56, "#363746");
+        add(x + 0.1, 5.08, 0.21, 0.28, 0.32, 0.07, "#ed96b8");
+      }
+    } else if (look.hair === 4) {
+      add(-1.02, 4.73, -0.78, 2.04, 0.43, 1.59, "#ec81b0");
+      add(-0.72, 5.12, -0.4, 0.61, 0.31, 0.8, "#f4a7cb");
+      add(0.25, 5.12, -0.42, 0.54, 0.34, 0.82, "#f4a7cb");
+      add(-1.27, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
+      add(0.9, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
+    }
+    if (hairstyle) {
+      const hair = hairstylePieces(hairstyle);
+      hairTop = Math.max(...hair.map(({ y, h }) => y + h));
+      boxes.push(...hair);
+    }
   }
   if (look.accessory === 2) {
-    const bandTop = hairstyle
-      ? hairTop + 0.05
-      : look.hair === 0
-        ? 5.02
-        : look.hair === 2
-          ? 5.42
-          : 5.58;
+    const bandTop =
+      hairstyle || costumeHead
+        ? hairTop + 0.05
+        : look.hair === 0
+          ? 5.02
+          : look.hair === 2
+            ? 5.42
+            : 5.58;
     add(-1.22, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
     add(0.95, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
     add(-1.13, bandTop, -0.22, 2.26, 0.15, 0.39, "#535f85", undefined, 0.25);
@@ -470,12 +497,16 @@ export function drawAvatar(
   const accessory = avatarAccessories[look.accessory];
   const tallHat = accessory?.group === accessoryGroups.head;
   const tallHair = look.hair >= legacyPartCount;
+  const costumeHead = look.hair >= firstCostumeHead;
+  const costumeBottom = look.pants >= firstCostumeBottom;
   let zoom = portrait ? 0.29 : 0.151;
   let mid = portrait ? 4.12 : 2.82;
   if (focus === "shirt") {
     [zoom, mid] = [0.265, 2.18];
   } else if (focus === "pants") {
-    [zoom, mid] = [0.29, 1.02];
+    [zoom, mid] = costumeBottom ? [0.214, 1.55] : [0.29, 1.02];
+  } else if (portrait && costumeBottom) {
+    [zoom, mid] = [0.145, 2.92];
   } else if (tallHat) {
     [zoom, mid] = tallHair
       ? portrait
@@ -489,6 +520,8 @@ export function drawAvatar(
     (accessory?.group === accessoryGroups.neck || accessory?.view === "back")
   ) {
     [zoom, mid] = [0.215, 3.83];
+  } else if (costumeHead) {
+    [zoom, mid] = portrait ? [0.215, 4.23] : [0.144, 2.96];
   } else if (tallHair) {
     [zoom, mid] = portrait ? [0.255, 4.35] : [0.145, 2.98];
   }

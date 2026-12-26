@@ -1268,7 +1268,8 @@ label small {
   align-items: baseline;
   justify-content: space-between;
 }
-.avatar-catalog-title span {
+.avatar-catalog-title span,
+.avatar-catalog-note {
   color: var(--muted);
   font-size: 12px;
 }

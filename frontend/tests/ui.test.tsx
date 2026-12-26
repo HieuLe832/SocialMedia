@@ -116,7 +116,7 @@ it("mixes catalog parts and saves the rendered avatar with the selected appearan
     await screen.findByRole("region", { name: "Ảnh đại diện" }),
   );
   fireEvent.click(studio.getByRole("button", { name: "Lêu lêu" }));
-  fireEvent.click(studio.getByRole("button", { name: "Tóc & mũ" }));
+  fireEvent.click(studio.getByRole("button", { name: "Tóc & đầu" }));
   fireEvent.click(studio.getByRole("button", { name: "Tai mèo" }));
   expect(
     studio.getByRole("button", { name: "Tai mèo", pressed: true }),

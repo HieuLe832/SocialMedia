@@ -321,10 +321,10 @@ public sealed class AuthProfileTests : ApiTest
         var expanded = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("0123440"));
         Assert.StartsWith("/uploads/avatars/catalog-0123440-", expanded.AvatarUrl);
         Assert.Equal(image, await Client().GetByteArrayAsync(expanded.AvatarUrl));
-        var mixed = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("v2282820282052"));
-        Assert.StartsWith("/uploads/avatars/catalog-v2282820282052-", mixed.AvatarUrl);
+        var mixed = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload("v2253321332153"));
+        Assert.StartsWith("/uploads/avatars/catalog-v2253321332153-", mixed.AvatarUrl);
         Assert.Equal(image, await Client().GetByteArrayAsync(mixed.AvatarUrl));
-        await Expect(alice, "PUT", "/users/me/avatar", 400, Upload("v2282820282053"));
+        await Expect(alice, "PUT", "/users/me/avatar", 400, Upload("v2253321332353"));
         Assert.Equal(mixed.AvatarUrl, (await Json<AccountResponse>(alice, "GET", "/users/me", 200)).AvatarUrl);
         var custom = await Json<AccountResponse>(alice, "PUT", "/users/me/avatar", 200, Upload());
         Assert.DoesNotContain("catalog-", custom.AvatarUrl);
