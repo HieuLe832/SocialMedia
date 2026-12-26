@@ -38,7 +38,15 @@ In the React and TypeScript frontend, keep feature code in
 in `frontend/src/api`. Use TanStack Query for server state. Keep client types,
 cache updates and realtime handlers consistent with API changes.
 
-## Use original icons
+## Keep the app unnamed
+
+Do not introduce or restore a product name, logo, app icon or branded favicon.
+Keep user-facing text, accessible labels and metadata free of branding. Use
+descriptive Vietnamese titles such as `Mạng xã hội` or `Tin nhắn`. Keep
+repository and component names internal. Functional icons for navigation,
+actions and status are welcome.
+
+## Use original UI icons
 
 Reuse [MachIcon](frontend/src/components/MachIcon.tsx) first. For a missing icon,
 prefer generating original artwork and adapting it into a small, optimized SVG
