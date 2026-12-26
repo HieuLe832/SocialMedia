@@ -22,7 +22,7 @@ test("saves a textured accessory as a profile avatar and restores the selection"
   const studio = page.getByRole("region", { name: "Ảnh đại diện" });
   await studio.getByRole("button", { name: "Phụ kiện" }).click();
   await studio.getByRole("button", { name: "Vai & lưng" }).click();
-  await expect(studio.locator(".avatar-skin-card")).toHaveCount(9);
+  await expect(studio.locator(".avatar-skin-card")).toHaveCount(12);
   const wings = studio.getByRole("button", { name: "Đôi cánh băng" });
   const stage = studio.locator(".avatar-stage > canvas");
   const before = await stage.evaluate((canvas: HTMLCanvasElement) =>
@@ -54,6 +54,62 @@ test("saves a textured accessory as a profile avatar and restores the selection"
       image.evaluate((avatar: HTMLImageElement) => avatar.naturalWidth),
     )
     .toBe(360);
+});
+
+test("mixes the new catalog parts and keeps them after reload", async ({
+  page,
+}) => {
+  await register(page, "e2e_catalog", "Catalog tester");
+  await page.goto("/settings");
+  const studio = page.getByRole("region", { name: "Ảnh đại diện" });
+
+  await studio.getByRole("button", { name: "Phối sẵn" }).click();
+  await expect(studio.locator(".avatar-skin-card")).toHaveCount(24);
+  await studio.getByRole("button", { name: "Bướm hoàng hôn" }).click();
+
+  const selections = [
+    ["Màu da", "Xanh đêm sao"],
+    ["Khuôn mặt", "Cười ma mị"],
+    ["Tóc & mũ", "Tóc xoăn tím kẹo"],
+    ["Áo", "Blazer khóa vàng"],
+    ["Quần & giày", "Quần dã ngoại mùa đông"],
+  ] as const;
+  const stage = studio.locator(".avatar-stage > canvas");
+  for (const [category, name] of selections) {
+    await studio.getByRole("button", { name: category, exact: true }).click();
+    const before = await stage.evaluate((canvas: HTMLCanvasElement) =>
+      canvas.toDataURL(),
+    );
+    const option = studio.getByRole("button", { name, exact: true });
+    await option.click();
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() =>
+        stage.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
+      )
+      .not.toBe(before);
+  }
+
+  await studio.getByRole("button", { name: "Lưu avatar" }).click();
+  await expect(studio.getByText("Đã cập nhật ảnh đại diện.")).toBeVisible();
+  await page.reload();
+  for (const [category, name] of selections) {
+    await studio.getByRole("button", { name: category, exact: true }).click();
+    await expect(
+      studio.getByRole("button", { name, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+  await studio.getByRole("button", { name: "Phụ kiện" }).click();
+  await expect(
+    studio.getByRole("button", { name: "Cánh bướm hoa cà" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    studio.getByRole("button", { name: "Lưu avatar" }),
+  ).toBeDisabled();
+  await expect(studio.locator(".avatar-studio-header img")).toHaveAttribute(
+    "src",
+    /catalog-v2282820282052-[a-f0-9]{32}\.png$/,
+  );
 });
 
 test("system map is accessible without signing in and supports mobile exploration", async ({

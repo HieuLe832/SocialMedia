@@ -10,6 +10,7 @@ public interface IAvatarStorage
 public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage storage)
 {
     public const long MaxFileSize = 2 * 1024 * 1024;
+    public const int MaxCatalogCodeLength = 14;
     public const string UrlPrefix = "/uploads/avatars/";
     public const string SkinUrlPrefix = "/uploads/avatar-skins/";
 
@@ -50,17 +51,47 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
         return result;
     }
 
+    private const int LastLegacyAccessory = 40;
+    private const int LegacyPartCount = 5;
+
+    // Keep these counts in catalog order, in sync with frontend/src/components/avatar-catalog.ts.
+    private static readonly int[] CatalogCounts = [29, 29, 21, 29, 21, 53];
+
     private static bool IsCatalogCode(string code)
     {
+        if (code.Length == MaxCatalogCodeLength && code.StartsWith("v2", StringComparison.Ordinal))
+        {
+            var requiresExpandedCode = false;
+            for (var index = 0; index < CatalogCounts.Length; index++)
+            {
+                var id = ReadCatalogId(code.AsSpan(2 + index * 2, 2));
+                if (id < 0 || id >= CatalogCounts[index])
+                    return false;
+
+                if (index == CatalogCounts.Length - 1 ? id > LastLegacyAccessory : id >= LegacyPartCount)
+                    requiresExpandedCode = true;
+            }
+            return requiresExpandedCode;
+        }
+
         if (code.Length is not (6 or 7) || code[..5].Any(part => part is < '0' or > '4'))
             return false;
-        if (code.Length == 6)
-            return code[5] is >= '0' and <= '4';
 
-        // Expanded accessory IDs are two ASCII digits. Keep the range in sync with avatar-accessories.ts.
-        if (code[5] is < '0' or > '9' || code[6] is < '0' or > '9')
-            return false;
-        var accessory = (code[5] - '0') * 10 + (code[6] - '0');
-        return accessory is >= 5 and <= 40;
+        var accessory = ReadCatalogId(code.AsSpan(5));
+        return code.Length == 6
+            ? accessory is >= 0 and < LegacyPartCount
+            : accessory is >= LegacyPartCount and <= LastLegacyAccessory;
+    }
+
+    private static int ReadCatalogId(ReadOnlySpan<char> digits)
+    {
+        var id = 0;
+        foreach (var digit in digits)
+        {
+            if (digit is < '0' or > '9')
+                return -1;
+            id = id * 10 + digit - '0';
+        }
+        return id;
     }
 }

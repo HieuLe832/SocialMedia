@@ -1,3 +1,4 @@
+using SocialMedia.Application;
 using SocialMedia.Application.Users;
 
 namespace SocialMedia.Tests.Unit;
@@ -28,6 +29,44 @@ public sealed class AvatarCommandsTests
         Assert.Equal("version", accounts.ExpectedVersion);
     }
 
+    [Theory]
+    [InlineData("012344", true)]
+    [InlineData("0123440", true)]
+    [InlineData("0123404", false)]
+    [InlineData("0123441", false)]
+    [InlineData("../bad", false)]
+    [InlineData("v2282820282052", true)]
+    [InlineData("v2000000000041", true)]
+    [InlineData("v2000000000000", false)]
+    [InlineData("v2292820282052", false)]
+    [InlineData("v2282920282052", false)]
+    [InlineData("v2282821282052", false)]
+    [InlineData("v2282820292052", false)]
+    [InlineData("v2282820282152", false)]
+    [InlineData("v2282820282053", false)]
+    [InlineData("v228282028205", false)]
+    [InlineData("v22828202820x2", false)]
+    public async Task Catalog_accepts_only_supported_codes_before_writing_storage(string code, bool valid)
+    {
+        var account = new AccountResult(Guid.NewGuid(), "alice", "alice@example.test", "Alice", "", null, DateTimeOffset.UnixEpoch);
+        var storage = new Storage();
+        var commands = new AvatarCommands(new Accounts(account, true), storage);
+        using var image = new MemoryStream(new byte[12]);
+
+        if (valid)
+        {
+            await commands.UpdateAsync(account.Id, image, image.Length, default, code);
+            Assert.Equal(code, storage.SavedCatalog);
+        }
+        else
+        {
+            var exception = await Assert.ThrowsAsync<UseCaseException>(() =>
+                commands.UpdateAsync(account.Id, image, image.Length, default, code));
+            Assert.Equal(ErrorKind.Validation, exception.Kind);
+            Assert.Null(storage.SavedCatalog);
+        }
+    }
+
     private sealed class Accounts(AccountResult account, bool succeeds) : IUserAccountStore
     {
         public string? ExpectedVersion { get; private set; }
@@ -44,7 +83,12 @@ public sealed class AvatarCommandsTests
     {
         public const string NewUrl = "/uploads/avatars/new.png";
         public List<string?> Deleted { get; } = [];
-        public Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken, string? catalog = null) => Task.FromResult(NewUrl);
+        public string? SavedCatalog { get; private set; }
+        public Task<string> SaveAsync(Stream image, long length, CancellationToken cancellationToken, string? catalog = null)
+        {
+            SavedCatalog = catalog;
+            return Task.FromResult(NewUrl);
+        }
         public void Delete(string? url) => Deleted.Add(url);
     }
 }

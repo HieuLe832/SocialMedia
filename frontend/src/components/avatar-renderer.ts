@@ -1,8 +1,22 @@
-import type { AvatarAppearance } from "./avatar-catalog";
+import { type AvatarAppearance, legacyPartCount } from "./avatar-catalog";
 import { accessoryGroups, avatarAccessories } from "./avatar-accessories";
+import {
+  pantsTexture,
+  shirtTexture,
+  shoeTexture,
+  texturedPants,
+  texturedShirts,
+} from "./avatar-clothing";
+import {
+  avatarHairstyles,
+  avatarSkinTones,
+  hairstylePieces,
+  paintPixelFace,
+  pixelFaces,
+} from "./avatar-features";
+import type { AvatarPaint as Paint } from "./avatar-texture";
 
 type Point = [number, number, number];
-type Paint = (context: CanvasRenderingContext2D) => void;
 type Box = {
   x: number;
   y: number;
@@ -13,6 +27,7 @@ type Box = {
   color: string;
   paint?: Paint;
   paintBack?: Paint;
+  paintSide?: Paint;
   bias?: number;
 };
 type Surface = {
@@ -24,10 +39,10 @@ type Surface = {
   depth: number;
 };
 
-const skinColors = ["#ffcb47", "#f5c6a0", "#c78c5a", "#855538", "#a9df80"];
 const shirtColors = ["#58a6e9", "#a68aed", "#ffce46", "#f2a8bc", "#37425c"];
 const pantsColors = ["#47699e", "#6b8c54", "#9d72db", "#f1b2d0", "#42495a"];
-const backgrounds = ["#cee3f6", "#f9dcbd", "#bde5cc", "#e7d1f6", "#f6e3a9"];
+const legacyHairHeights = [4.97, 5.54, 5.38, 5.51, 5.46];
+export type AvatarFocus = "shirt" | "pants";
 
 function ellipse(
   ctx: CanvasRenderingContext2D,
@@ -59,90 +74,102 @@ function line(
   ctx.stroke();
 }
 
+function paintLegacyFace(
+  ctx: CanvasRenderingContext2D,
+  face: number,
+  ink: string,
+) {
+  if (face === 2) {
+    line(
+      ctx,
+      [
+        [0.23, 0.48],
+        [0.36, 0.5],
+      ],
+      ink,
+      0.045,
+    );
+    line(
+      ctx,
+      [
+        [0.64, 0.5],
+        [0.77, 0.48],
+      ],
+      ink,
+      0.045,
+    );
+  } else {
+    ellipse(
+      ctx,
+      0.3,
+      0.44,
+      face === 3 ? 0.083 : 0.045,
+      face === 3 ? 0.104 : 0.073,
+      ink,
+    );
+    ellipse(
+      ctx,
+      0.7,
+      face === 4 ? 0.48 : 0.44,
+      face === 4 ? 0.07 : 0.045,
+      face === 3 ? 0.104 : 0.073,
+      ink,
+    );
+    if (face === 3) {
+      ellipse(ctx, 0.28, 0.411, 0.018, 0.023, "#fff");
+      ellipse(ctx, 0.68, 0.411, 0.018, 0.023, "#fff");
+    }
+  }
+  if (face === 0 || face === 2) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.045;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0.39, 0.64);
+    ctx.quadraticCurveTo(0.5, face === 2 ? 0.67 : 0.78, 0.64, 0.63);
+    ctx.stroke();
+  } else if (face === 3) {
+    ellipse(ctx, 0.5, 0.69, 0.082, 0.102, ink);
+  } else {
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(0.3, 0.6);
+    ctx.quadraticCurveTo(0.5, 0.68, 0.72, 0.58);
+    ctx.quadraticCurveTo(0.68, 0.87, 0.5, 0.85);
+    ctx.quadraticCurveTo(0.34, 0.85, 0.3, 0.6);
+    ctx.fill();
+    if (face === 1) {
+      ctx.fillStyle = "#fffaf0";
+      ctx.fillRect(0.36, 0.64, 0.3, 0.065);
+    } else {
+      ellipse(ctx, 0.55, 0.79, 0.09, 0.105, "#f68199");
+      line(
+        ctx,
+        [
+          [0.55, 0.78],
+          [0.55, 0.86],
+        ],
+        "#c85d7a",
+        0.012,
+      );
+    }
+  }
+  if (face === 1 || face === 4) {
+    ellipse(ctx, 0.15, 0.61, 0.055, 0.034, "#e99a91");
+    ellipse(ctx, 0.85, 0.61, 0.055, 0.034, "#e99a91");
+  }
+}
+
 function face(appearance: AvatarAppearance): Paint {
+  const skin = avatarSkinTones[appearance.skin];
+  const expression = pixelFaces[appearance.face - legacyPartCount];
+  const ink = skin.lightInk ? "#fff0db" : "#2b232e";
   return (ctx) => {
-    const ink = "#2b232e";
-    const { face, accessory } = appearance;
-    if (face === 2) {
-      line(
-        ctx,
-        [
-          [0.23, 0.48],
-          [0.36, 0.5],
-        ],
-        ink,
-        0.045,
-      );
-      line(
-        ctx,
-        [
-          [0.64, 0.5],
-          [0.77, 0.48],
-        ],
-        ink,
-        0.045,
-      );
-    } else {
-      ellipse(
-        ctx,
-        0.3,
-        0.44,
-        face === 3 ? 0.083 : 0.045,
-        face === 3 ? 0.104 : 0.073,
-        ink,
-      );
-      ellipse(
-        ctx,
-        0.7,
-        face === 4 ? 0.48 : 0.44,
-        face === 4 ? 0.07 : 0.045,
-        face === 3 ? 0.104 : 0.073,
-        ink,
-      );
-      if (face === 3) {
-        ellipse(ctx, 0.28, 0.411, 0.018, 0.023, "#fff");
-        ellipse(ctx, 0.68, 0.411, 0.018, 0.023, "#fff");
-      }
-    }
-    if (face === 0 || face === 2) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 0.045;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(0.39, 0.64);
-      ctx.quadraticCurveTo(0.5, face === 2 ? 0.67 : 0.78, 0.64, 0.63);
-      ctx.stroke();
-    } else if (face === 3) {
-      ellipse(ctx, 0.5, 0.69, 0.082, 0.102, ink);
-    } else {
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.moveTo(0.3, 0.6);
-      ctx.quadraticCurveTo(0.5, 0.68, 0.72, 0.58);
-      ctx.quadraticCurveTo(0.68, 0.87, 0.5, 0.85);
-      ctx.quadraticCurveTo(0.34, 0.85, 0.3, 0.6);
-      ctx.fill();
-      if (face === 1) {
-        ctx.fillStyle = "#fffaf0";
-        ctx.fillRect(0.36, 0.64, 0.3, 0.065);
-      } else {
-        ellipse(ctx, 0.55, 0.79, 0.09, 0.105, "#f68199");
-        line(
-          ctx,
-          [
-            [0.55, 0.78],
-            [0.55, 0.86],
-          ],
-          "#c85d7a",
-          0.012,
-        );
-      }
-    }
-    if (face === 1 || face === 4) {
-      ellipse(ctx, 0.15, 0.61, 0.055, 0.034, "#e99a91");
-      ellipse(ctx, 0.85, 0.61, 0.055, 0.034, "#e99a91");
-    }
-    if (accessory === 1) {
+    skin.paint?.(ctx);
+    if (expression) paintPixelFace(ctx, expression, ink);
+    else paintLegacyFace(ctx, appearance.face, ink);
+
+    if (appearance.accessory === 1) {
       ctx.fillStyle = "#252b37";
       ctx.fillRect(0.105, 0.32, 0.34, 0.24);
       ctx.fillRect(0.555, 0.32, 0.34, 0.24);
@@ -262,9 +289,12 @@ function pants(look: AvatarAppearance): Paint {
 
 function model(look: AvatarAppearance): Box[] {
   const boxes: Box[] = [];
-  const color = skinColors[look.skin];
-  const top = shirtColors[look.shirt];
-  const bottoms = pantsColors[look.pants];
+  const color = avatarSkinTones[look.skin].color;
+  const shirtDesign = texturedShirts[look.shirt - legacyPartCount];
+  const pantsDesign = texturedPants[look.pants - legacyPartCount];
+  const hairstyle = avatarHairstyles[look.hair - legacyPartCount];
+  const top = shirtDesign?.base ?? shirtColors[look.shirt];
+  const bottoms = pantsDesign?.base ?? pantsColors[look.pants];
   const add = (
     x: number,
     y: number,
@@ -276,6 +306,7 @@ function model(look: AvatarAppearance): Box[] {
     paint?: Paint,
     bias = 0,
   ) => boxes.push({ x, y, z, w, h, d, color, paint, bias });
+  const shorts = look.pants === 1 || pantsDesign?.shorts;
   for (const x of [-0.9, 0.07]) {
     add(
       x,
@@ -284,24 +315,55 @@ function model(look: AvatarAppearance): Box[] {
       0.83,
       0.37,
       1.26,
-      look.pants === 2 ? "#f4aa50" : "#f4f0e7",
+      pantsDesign?.shoe ?? (look.pants === 2 ? "#f4aa50" : "#f4f0e7"),
+      pantsDesign && shoeTexture(pantsDesign),
     );
-    add(
+    if (shorts) add(x, 0.48, -0.48, 0.81, 0.43, 0.95, color);
+    const y = shorts ? 0.91 : 0.48;
+    const paint = pantsDesign
+      ? pantsTexture(pantsDesign, x > 0)
+      : shorts
+        ? undefined
+        : pants(look);
+    boxes.push({
       x,
-      0.48,
-      -0.48,
-      0.81,
-      look.pants === 1 ? 0.43 : 0.94,
-      0.95,
-      look.pants === 1 ? color : bottoms,
-      pants(look),
-    );
-    if (look.pants === 1) add(x, 0.91, -0.48, 0.81, 0.57, 0.95, bottoms);
+      y,
+      z: -0.48,
+      w: 0.81,
+      h: shorts ? 0.57 : 0.94,
+      d: 0.95,
+      color: bottoms,
+      paint,
+      paintSide: pantsDesign && paint,
+    });
   }
-  add(-0.98, 1.43, -0.58, 1.96, 1.62, 1.19, top, shirt(look));
+  boxes.push({
+    x: -0.98,
+    y: 1.43,
+    z: -0.58,
+    w: 1.96,
+    h: 1.62,
+    d: 1.19,
+    color: top,
+    paint: shirtDesign ? shirtTexture(shirtDesign, "front") : shirt(look),
+    paintBack: shirtDesign && shirtTexture(shirtDesign, "back"),
+    paintSide: shirtDesign && shirtTexture(shirtDesign, "sleeve"),
+  });
   for (const x of [-1.64, 1.04]) {
     add(x, 1.58, -0.42, 0.58, 0.85, 0.84, color);
-    add(x, 2.42, -0.46, 0.58, 0.58, 0.92, top);
+    const sleeve = shirtDesign && shirtTexture(shirtDesign, "sleeve");
+    boxes.push({
+      x,
+      y: 2.42,
+      z: -0.46,
+      w: 0.58,
+      h: 0.58,
+      d: 0.92,
+      color: shirtDesign?.pattern === "varsity" ? shirtDesign.trim : top,
+      paint: sleeve,
+      paintSide: sleeve,
+      paintBack: sleeve,
+    });
   }
   add(-0.33, 3, -0.25, 0.66, 0.39, 0.69, color);
   add(-1, 3.32, -0.72, 2, 1.65, 1.53, color, face(look));
@@ -328,8 +390,20 @@ function model(look: AvatarAppearance): Box[] {
     add(-1.27, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
     add(0.9, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
   }
+  let hairTop = legacyHairHeights[look.hair];
+  if (hairstyle) {
+    const hair = hairstylePieces(hairstyle);
+    hairTop = Math.max(...hair.map(({ y, h }) => y + h));
+    boxes.push(...hair);
+  }
   if (look.accessory === 2) {
-    const bandTop = look.hair === 0 ? 5.02 : look.hair === 2 ? 5.42 : 5.58;
+    const bandTop = hairstyle
+      ? hairTop + 0.05
+      : look.hair === 0
+        ? 5.02
+        : look.hair === 2
+          ? 5.42
+          : 5.58;
     add(-1.22, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
     add(0.95, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
     add(-1.13, bandTop, -0.22, 2.26, 0.15, 0.39, "#535f85", undefined, 0.25);
@@ -348,10 +422,7 @@ function model(look: AvatarAppearance): Box[] {
     add(-0.1, 2.69, 0.78, 0.2, 0.23, 0.14, "#ce315b");
   }
   const accessory = avatarAccessories[look.accessory];
-  const headOffset =
-    accessory?.group === accessoryGroups.head
-      ? [4.97, 5.54, 5.38, 5.51, 5.46][look.hair]
-      : 0;
+  const headOffset = accessory?.group === accessoryGroups.head ? hairTop : 0;
   for (const [x, y, z, w, h, d, color, paint] of accessory?.pieces ?? []) {
     boxes.push({
       x,
@@ -387,6 +458,7 @@ export function drawAvatar(
   look: AvatarAppearance,
   portrait = false,
   angle = 20,
+  focus?: AvatarFocus,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -397,15 +469,28 @@ export function drawAvatar(
   const tilt = 0.29;
   const accessory = avatarAccessories[look.accessory];
   const tallHat = accessory?.group === accessoryGroups.head;
+  const tallHair = look.hair >= legacyPartCount;
   let zoom = portrait ? 0.29 : 0.151;
   let mid = portrait ? 4.12 : 2.82;
-  if (tallHat) {
-    [zoom, mid] = portrait ? [0.22, 4.5] : [0.135, 3.15];
+  if (focus === "shirt") {
+    [zoom, mid] = [0.265, 2.18];
+  } else if (focus === "pants") {
+    [zoom, mid] = [0.29, 1.02];
+  } else if (tallHat) {
+    [zoom, mid] = tallHair
+      ? portrait
+        ? [0.2, 4.7]
+        : [0.125, 3.3]
+      : portrait
+        ? [0.22, 4.5]
+        : [0.135, 3.15];
   } else if (
     portrait &&
     (accessory?.group === accessoryGroups.neck || accessory?.view === "back")
   ) {
     [zoom, mid] = [0.215, 3.83];
+  } else if (tallHair) {
+    [zoom, mid] = portrait ? [0.255, 4.35] : [0.145, 2.98];
   }
   const scale = size * zoom;
   const project = ([x, y, z]: Point): [number, number] => [
@@ -413,7 +498,7 @@ export function drawAvatar(
     size * 0.51 + (-y + mid + (x * sin + z * cos) * tilt) * scale,
   ];
   const depth = ([x, y, z]: Point) => x * sin + z * cos + y * tilt;
-  const bg = backgrounds[look.skin];
+  const bg = avatarSkinTones[look.skin].background;
   const gradient = ctx.createRadialGradient(
     size * 0.35,
     size * 0.19,
@@ -434,9 +519,19 @@ export function drawAvatar(
     ctx.restore();
   }
   const surfaces: Surface[] = [];
-  for (const { x, y, z, w, h, d, color, paint, paintBack, bias = 0 } of model(
-    look,
-  )) {
+  for (const {
+    x,
+    y,
+    z,
+    w,
+    h,
+    d,
+    color,
+    paint,
+    paintBack,
+    paintSide,
+    bias = 0,
+  } of model(look)) {
     const a: Point = [x, y + h, z + d],
       b: Point = [x + w, y + h, z + d],
       c: Point = [x + w, y, z + d],
@@ -458,8 +553,8 @@ export function drawAvatar(
     if (cos >= 0) add([a, b, c, e], 0.99, paint);
     else add([backB, backA, backE, backC], 0.9, paintBack);
     add([backA, backB, b, a], 1.15);
-    if (sin >= 0) add([b, backB, backC, c], 0.76);
-    else add([backA, a, e, backE], 0.8);
+    if (sin >= 0) add([b, backB, backC, c], 0.76, paintSide);
+    else add([backA, a, e, backE], 0.8, paintSide);
   }
   surfaces.sort((a, b) => a.depth - b.depth);
   for (const surface of surfaces) {

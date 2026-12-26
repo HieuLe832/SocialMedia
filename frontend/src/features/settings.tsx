@@ -31,10 +31,10 @@ import {
   avatarAccessories,
   type AccessoryGroup,
 } from "../components/avatar-accessories";
-import { avatarSkins, avatarSkinUrl } from "../components/avatar-skins";
 import {
   catalog,
   appearanceFromUrl,
+  avatarOutfits,
   catalogCodeFromUrl,
   encodeAppearance,
   randomAppearance,
@@ -424,7 +424,10 @@ function AvatarSettings() {
           <div className="avatar-catalog-title">
             <h3>Catalog</h3>
             <span>
-              {catalog.reduce((count, part) => count + part.items.length, 0)}{" "}
+              {catalog.reduce(
+                (count, part) => count + part.items.length,
+                avatarOutfits.length,
+              )}{" "}
               món
             </span>
           </div>
@@ -469,25 +472,29 @@ function AvatarSettings() {
               ))}
             </div>
           )}
-          <div className="avatar-skin-grid">
+          <div
+            className="avatar-skin-grid"
+            key={category === "accessory" ? activeGroup : category}
+            role="group"
+            aria-label="Tùy chọn avatar"
+          >
             {category === "outfits"
-              ? avatarSkins.map((skin) => {
-                  const look = appearanceFromUrl(
-                    avatarSkinUrl(skin.id),
-                    user.id,
-                  );
+              ? avatarOutfits.map(({ name, appearance: look }) => {
                   const chosen = encodeAppearance(look) === code;
                   return (
                     <button
                       type="button"
-                      key={skin.id}
+                      key={name}
                       className="avatar-skin-card"
                       aria-pressed={chosen}
                       disabled={save.isPending}
-                      onClick={() => select(look)}
+                      onClick={() => {
+                        select(look);
+                        setAngle(20);
+                      }}
                     >
                       <AvatarModel appearance={look} size={160} />
-                      <span>{skin.name}</span>
+                      <span>{name}</span>
                       {chosen && (
                         <span className="avatar-skin-check" aria-hidden="true">
                           <Check size={13} />
@@ -504,6 +511,13 @@ function AvatarSettings() {
                   if (accessory && accessory.group !== activeGroup) return null;
                   const look = { ...appearance, [active.key]: index };
                   const chosen = appearance[active.key] === index;
+                  const focus =
+                    active.key === "shirt" || active.key === "pants"
+                      ? active.key
+                      : undefined;
+                  const thumbnail = accessory
+                    ? look
+                    : { ...look, accessory: 0 };
                   return (
                     <button
                       type="button"
@@ -513,16 +527,14 @@ function AvatarSettings() {
                       disabled={save.isPending}
                       onClick={() => {
                         select(look);
-                        if (accessory)
-                          setAngle(accessory.view === "back" ? 155 : 20);
+                        setAngle(accessory?.view === "back" ? 155 : 20);
                       }}
                     >
                       <AvatarModel
-                        appearance={look}
+                        appearance={thumbnail}
+                        focus={focus}
                         portrait={
-                          accessory
-                            ? accessory.view === "portrait"
-                            : active.key !== "pants" && active.key !== "shirt"
+                          accessory ? accessory.view === "portrait" : !focus
                         }
                         angle={accessory?.view === "back" ? 155 : undefined}
                         size={160}
