@@ -334,7 +334,15 @@ function Requests() {
 }
 
 export function SystemPage() {
-  const [view, setView] = useState<(typeof views)[number]["id"]>("activity");
+  type View = (typeof views)[number]["id"];
+  const [view, setView] = useState<View>("activity");
+  const [scenario, select] = useState(scenarios[0]);
+
+  function openView(id: View, initial?: "workers") {
+    setView(id);
+    select(initial === "workers" ? workersScenario : scenarios[0]);
+  }
+
   return (
     <div className="system-page">
       <header className="system-header">
@@ -374,7 +382,7 @@ export function SystemPage() {
             <button
               key={id}
               aria-pressed={view === id}
-              onClick={() => setView(id)}
+              onClick={() => openView(id)}
             >
               <MachIcon name={icon} size={24} /> {label}
             </button>
@@ -385,12 +393,24 @@ export function SystemPage() {
         {view === "architecture" && <Architecture />}
         {view === "requests" && <Requests />}
         {view === "concurrency" && <ConcurrencyLab />}
-        {view === "rabbit" && <NotificationFlow />}
-        {view === "changelog" && <Changelog openView={setView} />}
+        {view === "rabbit" && (
+          <NotificationFlow scenario={scenario} select={select} />
+        )}
+        {view === "changelog" && <Changelog openView={openView} />}
       </main>
     </div>
   );
 }
+
+const workersScenario = {
+  label: "Hai worker",
+  publish:
+    "Có 51 thông báo chờ gửi. Worker A nhận 50 bản đầu. Nhờ SKIP LOCKED, B bỏ qua các dòng A đang khóa. Sau khi A nhả khóa, quyền giữ lô (lease) vẫn có hiệu lực trong 30 giây.",
+  delivery:
+    "B gửi bản thứ 51 ngay cả khi A còn chờ xác nhận. RabbitMQ chuyển tín hiệu đến cả hai máy chủ để Bình nhận được cập nhật dù đang kết nối với máy nào.",
+  result:
+    "Nếu A dừng đột ngột, B có thể nhận lại lô khi lease hết hạn. B lấy mã mới nên xác nhận đến muộn từ A không thể xóa cờ chờ gửi của B.",
+};
 
 const scenarios = [
   {
@@ -398,7 +418,7 @@ const scenarios = [
     delivery:
       "Mỗi máy chủ API có một hàng đợi riêng. Máy chủ có kết nối của Bình kiểm tra quyền xem rồi gửi tín hiệu NotificationsChanged cho Bình.",
     publish:
-      "Worker đọc tối đa 50 bản ghi đang chờ. Khi RabbitMQ xác nhận đã nhận sự kiện, worker mới bỏ cờ chờ gửi.",
+      "Worker nhận tối đa 50 bản ghi đang chờ. Cuối lô, worker chỉ bỏ cờ chờ gửi cho những sự kiện RabbitMQ đã xác nhận.",
     result:
       "Chuông và hộp thông báo cùng tải lại. Một lượt thích mới làm số chưa đọc tăng từ 0 lên 1.",
   },
@@ -416,14 +436,22 @@ const scenarios = [
     delivery:
       "Cùng một ID có thể đến hai lần. Trước mỗi lần gửi, máy chủ kiểm tra Bình còn được xem thông báo hay không, kể cả khi Bình vừa chặn An.",
     publish:
-      "Worker dừng sau khi RabbitMQ nhận sự kiện nhưng trước khi bỏ cờ. Lần chạy tiếp theo phát lại cùng một ID.",
+      "Worker dừng sau khi RabbitMQ nhận sự kiện nhưng trước khi bỏ cờ. Khi hết thời hạn giữ lô, worker khác có thể phát lại cùng một ID.",
     result:
       "Trình duyệt đọc số chưa đọc từ API, không cộng thêm theo từng sự kiện. Hai lần gửi vẫn chỉ có một lượt thích.",
   },
+  workersScenario,
 ];
 
-function NotificationFlow() {
-  const [scenario, select] = useState(scenarios[0]);
+type Scenario = (typeof scenarios)[number];
+
+function NotificationFlow({
+  scenario,
+  select,
+}: {
+  scenario: Scenario;
+  select: (scenario: Scenario) => void;
+}) {
   return (
     <section className="system-panel">
       <div className="system-section-heading">

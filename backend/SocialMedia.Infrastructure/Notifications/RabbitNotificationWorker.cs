@@ -92,7 +92,8 @@ internal sealed class RabbitNotificationWorker(
         {
             try
             {
-                var hint = JsonSerializer.Deserialize<NotificationHint>(message.Body.Span);
+                var hint = JsonSerializer.Deserialize<NotificationHint>(message.Body.Span)
+                    ?? throw new JsonException("Missing notification hint.");
                 await DeliverAsync(hint, token);
             }
             catch (Exception error) when (!token.IsCancellationRequested)

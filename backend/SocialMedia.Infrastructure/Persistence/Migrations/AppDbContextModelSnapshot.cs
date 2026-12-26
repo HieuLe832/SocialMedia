@@ -500,6 +500,12 @@ namespace SocialMedia.Api.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("DeliveryLeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeliveryLeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("PendingDelivery")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

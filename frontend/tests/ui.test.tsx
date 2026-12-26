@@ -798,6 +798,23 @@ it("opens the RabbitMQ walkthrough from the educational changelog", async () => 
   ).toBeTruthy();
 });
 
+it("opens the two-worker outbox scenario directly from the changelog", async () => {
+  renderApp("/system");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Nhật ký thay đổi" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Xem hai worker chia việc" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Hai worker", pressed: true }),
+  ).toBeTruthy();
+  expect(screen.getByText(/SKIP LOCKED/)).toBeTruthy();
+  expect(screen.getByText(/hết hạn/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Bình thường" }));
+  expect(screen.queryByText(/SKIP LOCKED/)).toBeNull();
+});
+
 it("explains RabbitMQ recovery on the public system page", async () => {
   renderApp("/system");
   fireEvent.click(await screen.findByRole("button", { name: "RabbitMQ" }));

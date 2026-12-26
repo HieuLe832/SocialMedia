@@ -61,7 +61,17 @@ Mở **Thông báo** ở tài khoản thứ nhất. Dùng cửa sổ riêng tư 
 - Chạy `docker compose stop rabbitmq` rồi dùng tài khoản thứ hai thích một bài viết của tài khoản thứ nhất. API vẫn ghi được thông báo. Trang đang mở kiểm tra lại mỗi 30 giây. Chạy `docker compose start rabbitmq` để worker gửi tiếp các bản ghi đang chờ.
 - Để tắt tích hợp, để trống cả hai biến rồi khởi động lại. Khi đó hệ thống giữ cách tải định kỳ như bản demo Docker. Muốn dùng broker riêng, chỉ đặt `RabbitMQ__Uri` và dùng vhost riêng cho từng môi trường. Nếu đổi `RABBITMQ_USER`, `RABBITMQ_PASSWORD` hay `RABBITMQ_PORT` của Compose, cập nhật cả URI. Thông tin mẫu chỉ dùng tại máy phát triển.
 - PostgreSQL lưu cờ `PendingDelivery` trong cùng giao dịch với thông báo. Migration đặt cờ của dữ liệu cũ thành false. Có thể theo dõi tồn đọng bằng `SELECT count(*) FROM "Notifications" WHERE "PendingDelivery"`. Để quay lui, dừng API rồi đưa EF về `20261225051630_AddUserLastSeenAt`. Thao tác này xóa cờ và chỉ mục, giữ nguyên hộp thông báo nhưng mất trạng thái gửi đang chờ.
-- [Worker](backend/SocialMedia.Infrastructure/Notifications/RabbitNotificationWorker.cs) phát ID thông báo và ID người nhận qua exchange fanout `notifications.changed.v1`. Mỗi API có hàng đợi tạm riêng, giới hạn 1.000 tín hiệu và thời gian sống 30 giây. Xác nhận từ broker chỉ đảm bảo khâu phát. Trình duyệt có thể bỏ lỡ hoặc nhận lặp tín hiệu nên luôn đọc lại số chưa đọc từ API. Khi chạy nhiều API, các worker có thể phát trùng cùng một lô.
+- [Worker](backend/SocialMedia.Infrastructure/Notifications/RabbitNotificationWorker.cs) phát ID thông báo và ID người nhận qua exchange fanout `notifications.changed.v1`. Mỗi API có hàng đợi tạm riêng, giới hạn 1.000 tín hiệu và thời gian sống 30 giây. Xác nhận từ broker chỉ đảm bảo khâu phát. Trình duyệt có thể bỏ lỡ hoặc nhận lặp tín hiệu nên luôn đọc lại số chưa đọc từ API.
+
+#### Hai worker cùng gửi thông báo
+
+Mở **Hệ thống → RabbitMQ → Hai worker** để xem ví dụ 51 thông báo. Hoặc chạy [kiểm thử tích hợp](backend/SocialMedia.Tests/Integration/NotificationOutboxTests.cs) với PostgreSQL bằng `dotnet test SocialMedia.slnx --filter FullyQualifiedName~NotificationOutboxTests` sau khi đặt `SOCIALMEDIA_TEST_POSTGRES` như hướng dẫn bên dưới.
+
+1. [Outbox](backend/SocialMedia.Infrastructure/Notifications/NotificationOutbox.cs) dùng một câu lệnh PostgreSQL để chọn tối đa 50 dòng theo `CreatedAt, Id` và ghi mã cùng thời hạn giữ lô (lease). `FOR UPDATE SKIP LOCKED` giúp worker B bỏ qua những dòng A đang khóa. Khi câu lệnh kết thúc, PostgreSQL nhả khóa. Lease còn hiệu lực nên B vẫn có thể lấy bản thứ 51 trong khi A chờ RabbitMQ.
+2. Worker dành tối đa 20 giây để nhận và phát một lô, trong đó mỗi lần chờ xác nhận có giới hạn 10 giây. Nếu lỗi giữa lô, worker ghi nhận phần đã được xác nhận và trả phần còn lại về hàng chờ trong một lần cập nhật.
+3. Nếu worker dừng đột ngột hoặc không ghi được kết quả, worker khác có thể nhận lại lô sau 30 giây tính từ lúc nhận. Mã lease mới ngăn worker cũ ghi đè kết quả. Tín hiệu vẫn có thể đến lặp hoặc sai thứ tự nếu broker đã nhận trước khi worker dừng. Trình duyệt luôn tải lại số chưa đọc từ API.
+
+**Nâng cấp và quay lui** — Áp dụng migration `20261226151726_LeaseNotificationBatches` trước khi chạy API mới. Hai cột mới cho phép null nên các thông báo đang chờ vẫn gửi được. Worker cũ không kiểm tra lease, hãy dừng chúng trước khi bật worker mới để hạn chế gửi trùng. Để quay lui, dừng các API rồi đưa EF về `20261226143212_AddNotificationOutbox` và chạy lại phiên bản trước. Cờ `PendingDelivery` được giữ nguyên, các lô còn dở có thể phát lại.
 
 ### Thử xử lý đồng thời
 

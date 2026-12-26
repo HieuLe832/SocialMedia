@@ -1,5 +1,5 @@
 type ChangelogProps = {
-  openView: (view: "rabbit" | "concurrency") => void;
+  openView: (view: "rabbit" | "concurrency", scenario?: "workers") => void;
 };
 
 export function Changelog({ openView }: ChangelogProps) {
@@ -9,6 +9,25 @@ export function Changelog({ openView }: ChangelogProps) {
         <h2>Nhật ký thay đổi</h2>
         <time dateTime="2026-12-26">26/12/2026</time>
       </div>
+      <article aria-labelledby="change-outbox">
+        <h3 id="change-outbox">Hai worker chia nhau gửi thông báo</h3>
+        <ul className="system-change-details">
+          <li>
+            Trước đây, hai máy chủ API có thể cùng lấy 50 thông báo đầu tiên.
+            Nếu còn một thông báo thứ 51, cả hai đều để nó chờ.
+          </li>
+          <li>
+            Giờ PostgreSQL cho mỗi worker giữ một lô trong 30 giây. Thử xem ai
+            gửi thông báo thứ 51 và ai tiếp quản nếu một worker dừng đột ngột.
+          </li>
+        </ul>
+        <button
+          className="btn primary"
+          onClick={() => openView("rabbit", "workers")}
+        >
+          Xem hai worker chia việc
+        </button>
+      </article>
       <article aria-labelledby="change-rabbitmq">
         <h3 id="change-rabbitmq">Cập nhật chuông thông báo qua RabbitMQ</h3>
         <ul className="system-change-details">

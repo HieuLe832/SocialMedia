@@ -17,4 +17,6 @@ public sealed class Notification
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
     public bool PendingDelivery { get; set; }
+    public Guid? DeliveryLeaseId { get; set; }
+    public DateTimeOffset? DeliveryLeaseUntil { get; set; }
 }
