@@ -501,7 +501,7 @@ function AvatarSettings() {
                         setAngle(20);
                       }}
                     >
-                      <AvatarModel appearance={look} size={160} />
+                      <AvatarModel appearance={look} size={160} lazy />
                       <span>{name}</span>
                       {chosen && (
                         <span className="avatar-skin-check" aria-hidden="true">
@@ -555,6 +555,7 @@ function AvatarSettings() {
                       }}
                     >
                       <AvatarModel
+                        lazy
                         appearance={thumbnail}
                         focus={focus}
                         portrait={
@@ -578,7 +579,7 @@ function AvatarSettings() {
       <div className="avatar-studio-actions">
         <button
           className="btn primary"
-          disabled={code === savedCode || save.isPending}
+          disabled={(!draft && code === savedCode) || save.isPending}
           onClick={() => save.mutate(appearance)}
         >
           {save.isPending ? "Đang lưu…" : "Lưu avatar"}

@@ -26,6 +26,7 @@ type Accessory = {
   group: AccessoryGroup;
   view: "portrait" | "body" | "back";
   pieces?: Piece[];
+  pose?: "balance" | "hug";
 };
 
 function pixels(rows: string[], light: string, shade = light): Paint {
@@ -1319,11 +1320,13 @@ export const avatarAccessories: readonly Accessory[] = [
     group: accessoryGroups.props,
     view: "body",
     pieces: balanceHands,
+    pose: "balance",
   },
   {
     name: "Ôm tim khổng lồ",
     group: accessoryGroups.props,
     view: "body",
     pieces: heartGift,
+    pose: "hug",
   },
 ];

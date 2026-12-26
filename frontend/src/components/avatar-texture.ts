@@ -1,3 +1,4 @@
+import type { Part } from "./avatar-geometry";
 export type AvatarPaint = (ctx: CanvasRenderingContext2D) => void;
 export type AvatarPiece = [
   x: number,
@@ -8,6 +9,9 @@ export type AvatarPiece = [
   depth: number,
   color: string,
   paint?: AvatarPaint,
+  shape?: Part["shape"],
+  lean?: number,
+  reach?: number,
 ];
 
 export function pixelRect(

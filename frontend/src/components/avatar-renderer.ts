@@ -23,33 +23,11 @@ import { costumeBottoms, costumeHeads } from "./avatar-meme-costumes";
 import { illustratedFaces } from "./avatar-expressions";
 import { paintReaction, reactionFaces } from "./avatar-reactions";
 import type { AvatarPaint as Paint } from "./avatar-texture";
-
-type Point = [number, number, number];
-type Box = {
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-  h: number;
-  d: number;
-  color: string;
-  paint?: Paint;
-  paintBack?: Paint;
-  paintSide?: Paint;
-  bias?: number;
-};
-type Surface = {
-  corners: Point[];
-  color: string;
-  highlight: string;
-  shadow: string;
-  paint?: Paint;
-  depth: number;
-};
+import { type Part, renderParts } from "./avatar-geometry";
 
 const shirtColors = ["#58a6e9", "#a68aed", "#ffce46", "#f2a8bc", "#37425c"];
 const pantsColors = ["#47699e", "#6b8c54", "#9d72db", "#f1b2d0", "#42495a"];
-const legacyHairHeights = [4.97, 5.54, 5.38, 5.51, 5.46];
+const legacyHairHeights = [5.06, 5.46, 5.4, 5.57, 5.54];
 export type AvatarFocus = "shirt" | "pants";
 
 function ellipse(
@@ -183,6 +161,12 @@ function face(appearance: AvatarAppearance, whiteMask = false): Paint {
   const ink = skin.lightInk && !whiteMask ? "#fff0db" : "#2b232e";
   return (ctx) => {
     if (!whiteMask) skin.paint?.(ctx);
+    ctx.save();
+    // Leave room for bangs and hat brims above the eyes.
+    if (!whiteMask && appearance.hair) {
+      ctx.translate(0, 0.095);
+      ctx.scale(1, 0.87);
+    }
     if (illustration) {
       ctx.save();
       if (skin.lightInk && !whiteMask) {
@@ -196,6 +180,7 @@ function face(appearance: AvatarAppearance, whiteMask = false): Paint {
     else if (expression) paintPixelFace(ctx, expression, ink);
     else paintLegacyFace(ctx, appearance.face, ink);
 
+    ctx.restore();
     if (appearance.accessory === 1) {
       ctx.fillStyle = "#252b37";
       ctx.fillRect(0.105, 0.32, 0.34, 0.24);
@@ -314,8 +299,9 @@ function pants(look: AvatarAppearance): Paint {
   };
 }
 
-function model(look: AvatarAppearance): Box[] {
-  const boxes: Box[] = [];
+function model(look: AvatarAppearance): Part[] {
+  const parts: Part[] = [];
+  const accessory = avatarAccessories[look.accessory];
   const color = avatarSkinTones[look.skin].color;
   const shirtDesign = texturedShirts[look.shirt - legacyPartCount];
   const pantsDesign = texturedPants[look.pants - legacyPartCount];
@@ -333,171 +319,418 @@ function model(look: AvatarAppearance): Box[] {
     d: number,
     color: string,
     paint?: Paint,
-    bias = 0,
-  ) => boxes.push({ x, y, z, w, h, d, color, paint, bias });
+    shape: Part["shape"] = "soft",
+    lean = 0,
+    reach = 0,
+  ) => parts.push({ x, y, z, w, h, d, color, paint, shape, lean, reach });
   if (costumeBottom) {
-    for (const [x, y, z, w, h, d, color, paint] of costumeBottom.pieces) {
-      add(x, y, z, w, h, d, color, paint);
-    }
+    for (const piece of costumeBottom.pieces) add(...piece);
   } else {
     const shorts = look.pants === 1 || pantsDesign?.shorts;
-    for (const x of [-0.9, 0.07]) {
+    for (const side of [-1, 1]) {
+      const x = side * 0.47;
+      const shoe =
+        pantsDesign?.shoe ?? (look.pants === 2 ? "#f4aa50" : "#f4f0e7");
       add(
-        x,
-        0.12,
-        -0.58,
-        0.83,
-        0.37,
-        1.26,
-        pantsDesign?.shoe ?? (look.pants === 2 ? "#f4aa50" : "#f4f0e7"),
-        pantsDesign && shoeTexture(pantsDesign),
+        x - 0.46,
+        0.085,
+        -0.52,
+        0.92,
+        0.17,
+        1.36,
+        "#e9e5dc",
+        undefined,
+        "leg",
       );
-      if (shorts) add(x, 0.48, -0.48, 0.81, 0.43, 0.95, color);
-      const y = shorts ? 0.91 : 0.48;
+      add(
+        x - 0.46,
+        0.17,
+        -0.51,
+        0.92,
+        0.43,
+        1.34,
+        shoe,
+        pantsDesign && shoeTexture(pantsDesign),
+        "cap",
+        0,
+        0.19,
+      );
+      if (shorts)
+        add(x - 0.34, 0.38, -0.36, 0.68, 0.78, 0.76, color, undefined, "leg");
       const paint = pantsDesign
-        ? pantsTexture(pantsDesign, x > 0)
+        ? pantsTexture(pantsDesign, side > 0)
         : shorts
           ? undefined
           : pants(look);
-      boxes.push({
-        x,
+      const y = shorts ? 0.89 : 0.49;
+      parts.push({
+        x: x - 0.46,
         y,
-        z: -0.48,
-        w: 0.81,
-        h: shorts ? 0.57 : 0.94,
-        d: 0.95,
+        z: -0.49,
+        w: 0.92,
+        h: 1.68 - y,
+        d: 1,
         color: bottoms,
+        shape: "leg",
+        lean: side * 0.09,
         paint,
         paintSide: pantsDesign && paint,
       });
     }
   }
-  boxes.push({
-    x: -0.98,
-    y: 1.43,
-    z: -0.58,
-    w: 1.96,
-    h: 1.62,
-    d: 1.19,
+  parts.push({
+    x: -1,
+    y: 1.36,
+    z: -0.65,
+    w: 2,
+    h: 1.78,
+    d: 1.34,
+    shape: "shirt",
     color: top,
     paint: shirtDesign ? shirtTexture(shirtDesign, "front") : shirt(look),
     paintBack: shirtDesign && shirtTexture(shirtDesign, "back"),
-    paintSide: shirtDesign && shirtTexture(shirtDesign, "sleeve"),
   });
-  for (const x of [-1.64, 1.04]) {
-    add(x, 1.58, -0.42, 0.58, 0.85, 0.84, color);
-    const sleeve = shirtDesign && shirtTexture(shirtDesign, "sleeve");
-    boxes.push({
-      x,
-      y: 2.42,
-      z: -0.46,
-      w: 0.58,
-      h: 0.58,
-      d: 0.92,
+  const sleeve = shirtDesign && shirtTexture(shirtDesign, "sleeve");
+  for (const side of [-1, 1]) {
+    parts.push({
+      x: side * 1.02 - 0.4,
+      y: 2.23,
+      z: -0.45,
+      w: 0.8,
+      h: 0.84,
+      d: 0.94,
+      shape: "sleeve",
+      lean: side * 0.29,
       color: shirtDesign?.pattern === "varsity" ? shirtDesign.trim : top,
       paint: sleeve,
       paintSide: sleeve,
       paintBack: sleeve,
     });
+    // The two-handed props supply their own palms. Bend the forearms towards them.
+    if (accessory.pose) {
+      const balance = accessory.pose === "balance";
+      const wrist = balance ? (side < 0 ? 2.21 : 2.63) : 2.09;
+      add(
+        side * 1.21 - 0.265,
+        1.96,
+        -0.15,
+        0.53,
+        0.62,
+        0.8,
+        color,
+        undefined,
+        "ball",
+      );
+      add(
+        side * 1.27 - 0.235,
+        2.03,
+        0.13,
+        0.47,
+        wrist - 1.8,
+        0.83,
+        color,
+        undefined,
+        "ball",
+        balance ? -side * 0.14 : side * 0.22,
+        -0.32,
+      );
+      continue;
+    }
+    // Arms slope from the shoulders into mitten hands with separate thumbs.
+    add(
+      side * 1.19 - 0.28,
+      1.71,
+      -0.255,
+      0.56,
+      1.02,
+      0.62,
+      color,
+      undefined,
+      "leg",
+      side * 0.21,
+      0.23,
+    );
+    add(
+      side * 1.31 - 0.325,
+      1.43,
+      -0.1,
+      0.65,
+      0.68,
+      0.71,
+      color,
+      undefined,
+      "ball",
+    );
+    add(
+      side * 1.13 - 0.13,
+      1.65,
+      0.36,
+      0.26,
+      0.37,
+      0.3,
+      color,
+      undefined,
+      "ball",
+      side * 0.07,
+    );
   }
-  add(-0.33, 3, -0.25, 0.66, 0.39, 0.69, color);
+  add(-0.39, 2.92, -0.36, 0.78, 0.75, 0.79, color, undefined, "leg");
+  add(-0.54, 2.96, -0.44, 1.08, 0.19, 0.97, top, undefined, "ball");
   let hairTop = legacyHairHeights[look.hair];
   if (costumeHead) {
     hairTop = 0;
     for (const [index, piece] of costumeHead.pieces.entries()) {
-      const [x, y, z, w, h, d, color, paint] = piece;
+      const [x, y, z, w, h, d, color, paint, shape, lean, reach] = piece;
       hairTop = Math.max(hairTop, y + h);
       const texture =
         costumeHead.showFace && index === 0 ? face(look, true) : paint;
-      add(x, y, z, w, h, d, color, texture, z >= 0.61 ? 0.1 : 0);
+      add(x, y, z, w, h, d, color, texture, shape, lean, reach);
     }
   } else {
-    add(-1, 3.32, -0.72, 2, 1.65, 1.53, color, face(look));
+    add(-1.09, 3.14, -0.92, 2.18, 1.92, 1.91, color, face(look), "head");
+    for (const side of [-1, 1]) {
+      add(
+        side * 1.06 - 0.185,
+        3.75,
+        -0.08,
+        0.37,
+        0.54,
+        0.39,
+        color,
+        undefined,
+        "ball",
+      );
+      add(
+        side * 1.1 - 0.085,
+        3.88,
+        0.185,
+        0.17,
+        0.26,
+        0.12,
+        color,
+        undefined,
+        "ball",
+      );
+    }
     if (look.hair === 1) {
-      add(-1.04, 4.7, -0.78, 2.08, 0.4, 1.58, "#69432d");
-      add(-0.92, 5.05, -0.68, 0.77, 0.37, 1.17, "#80563b");
-      add(-0.11, 5.04, -0.55, 0.8, 0.5, 1.02, "#674433");
-      add(0.61, 4.48, -0.76, 0.43, 0.54, 1.58, "#69432d");
-      add(-0.99, 4.59, 0.6, 0.68, 0.34, 0.29, "#80563b");
+      add(-1.14, 4.44, -0.99, 2.28, 0.88, 1.96, "#69432d", undefined, "cap");
+      add(
+        -1.07,
+        4.48,
+        0.35,
+        1.36,
+        0.9,
+        0.74,
+        "#80563b",
+        undefined,
+        "ball",
+        -0.53,
+      );
+      add(
+        0.04,
+        4.7,
+        0.29,
+        0.99,
+        0.76,
+        0.77,
+        "#674433",
+        undefined,
+        "tip",
+        -0.56,
+      );
+      add(
+        0.68,
+        4.08,
+        -0.37,
+        0.51,
+        0.96,
+        1.07,
+        "#69432d",
+        undefined,
+        "ball",
+        0.14,
+      );
     } else if (look.hair === 2) {
-      add(-1.06, 4.71, -0.8, 2.12, 0.42, 1.66, "#e95b62");
-      add(-0.62, 5.12, -0.56, 1.24, 0.26, 1.13, "#e95b62");
-      add(-0.94, 4.71, 0.85, 1.86, 0.12, 0.62, "#f17c6e");
+      add(-1.14, 4.49, -1, 2.28, 0.85, 2, "#e95b62", undefined, "cap");
+      add(-0.14, 5.26, -0.1, 0.28, 0.14, 0.28, "#b93754", undefined, "ball");
+      add(-1.04, 4.47, 0.43, 2.08, 0.15, 1.14, "#f17c6e", undefined, "ball");
     } else if (look.hair === 3) {
-      add(-1.04, 4.75, -0.77, 2.08, 0.28, 1.6, "#363746");
-      for (const x of [-0.95, 0.48]) {
-        add(x, 5.03, -0.35, 0.47, 0.48, 0.56, "#363746");
-        add(x + 0.1, 5.08, 0.21, 0.28, 0.32, 0.07, "#ed96b8");
+      add(-1.12, 4.5, -0.96, 2.24, 0.68, 1.91, "#363746", undefined, "cap");
+      for (const side of [-1, 1]) {
+        add(
+          side * 0.79 - 0.33,
+          4.8,
+          -0.34,
+          0.66,
+          0.77,
+          0.73,
+          "#363746",
+          undefined,
+          "tip",
+          -side * 0.3,
+        );
+        add(
+          side * 0.79 - 0.19,
+          4.92,
+          0.19,
+          0.38,
+          0.45,
+          0.18,
+          "#ed96b8",
+          undefined,
+          "tip",
+          -side * 0.18,
+        );
       }
     } else if (look.hair === 4) {
-      add(-1.02, 4.73, -0.78, 2.04, 0.43, 1.59, "#ec81b0");
-      add(-0.72, 5.12, -0.4, 0.61, 0.31, 0.8, "#f4a7cb");
-      add(0.25, 5.12, -0.42, 0.54, 0.34, 0.82, "#f4a7cb");
-      add(-1.27, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
-      add(0.9, 4.23, -0.53, 0.39, 0.73, 0.85, "#ec81b0");
+      add(-1.16, 4.4, -0.97, 2.32, 0.97, 1.98, "#ec81b0", undefined, "cap");
+      for (const side of [-1, 1]) {
+        add(
+          side * 0.8 - 0.4,
+          4.79,
+          -0.47,
+          0.8,
+          0.75,
+          0.93,
+          "#f4a7cb",
+          undefined,
+          "ball",
+        );
+        add(
+          side * 0.99 - 0.29,
+          3.96,
+          -0.55,
+          0.58,
+          1.03,
+          1.23,
+          "#ec81b0",
+          undefined,
+          "ball",
+          side * 0.19,
+        );
+      }
     }
     if (hairstyle) {
       const hair = hairstylePieces(hairstyle);
       hairTop = Math.max(...hair.map(({ y, h }) => y + h));
-      boxes.push(...hair);
+      parts.push(...hair);
     }
   }
   if (look.accessory === 2) {
-    const bandTop =
-      hairstyle || costumeHead
-        ? hairTop + 0.05
-        : look.hair === 0
-          ? 5.02
-          : look.hair === 2
-            ? 5.42
-            : 5.58;
-    add(-1.22, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
-    add(0.95, 3.88, -0.25, 0.27, 0.78, 0.79, "#3a4667");
-    add(-1.13, bandTop, -0.22, 2.26, 0.15, 0.39, "#535f85", undefined, 0.25);
-    add(-1.13, 4.63, -0.22, 0.13, bandTop - 4.63 + 0.02, 0.39, "#535f85");
-    add(1, 4.63, -0.22, 0.13, bandTop - 4.63 + 0.02, 0.39, "#535f85");
+    const bandTop = hairTop + 0.08;
+    for (const side of [-1, 1]) {
+      add(
+        side * 1.14 - 0.22,
+        3.64,
+        -0.38,
+        0.44,
+        0.98,
+        0.99,
+        "#242942",
+        undefined,
+        "ball",
+      );
+      add(
+        side * 1.28 - 0.17,
+        3.73,
+        -0.3,
+        0.34,
+        0.84,
+        0.83,
+        "#465379",
+        undefined,
+        "ball",
+      );
+      add(
+        side * 1.39 - 0.095,
+        3.87,
+        -0.17,
+        0.19,
+        0.55,
+        0.56,
+        "#7280a1",
+        undefined,
+        "ball",
+      );
+      add(
+        side * 1.2 - 0.075,
+        4.28,
+        -0.12,
+        0.15,
+        bandTop - 4.61,
+        0.36,
+        "#535f85",
+        undefined,
+        "leg",
+        side * 0.12,
+      );
+      add(
+        side * 0.98 - 0.12,
+        bandTop - 0.52,
+        -0.12,
+        0.24,
+        0.53,
+        0.36,
+        "#535f85",
+        undefined,
+        "leg",
+        side * 0.43,
+      );
+    }
+    add(-0.88, bandTop - 0.14, -0.12, 1.76, 0.18, 0.36, "#535f85");
   } else if (look.accessory === 3) {
-    add(1.02, 3, -0.35, 0.66, 0.47, 0.71, "#ffcd3e");
-    add(1.12, 3.4, -0.23, 0.45, 0.44, 0.51, "#ffdc48", (ctx) => {
-      ellipse(ctx, 0.3, 0.43, 0.07, 0.1, "#35282d");
-      ellipse(ctx, 0.7, 0.43, 0.07, 0.1, "#35282d");
-    });
-    add(1.21, 3.42, 0.28, 0.29, 0.14, 0.21, "#ff8a36");
+    add(1.02, 2.84, -0.35, 0.71, 0.57, 0.78, "#ffcd3e", undefined, "ball");
+    add(
+      1.08,
+      3.24,
+      -0.23,
+      0.58,
+      0.51,
+      0.68,
+      "#ffdc48",
+      (ctx) => {
+        ellipse(ctx, 0.3, 0.43, 0.07, 0.1, "#35282d");
+        ellipse(ctx, 0.7, 0.43, 0.07, 0.1, "#35282d");
+      },
+      "head",
+    );
+    add(1.21, 3.36, 0.4, 0.32, 0.14, 0.24, "#ff8a36", undefined, "ball");
   } else if (look.accessory === 4) {
-    add(-0.62, 2.63, 0.61, 0.55, 0.36, 0.22, "#f15076");
-    add(0.07, 2.63, 0.61, 0.55, 0.36, 0.22, "#f15076");
-    add(-0.1, 2.69, 0.78, 0.2, 0.23, 0.14, "#ce315b");
+    add(-0.62, 2.63, 0.61, 0.55, 0.36, 0.22, "#f15076", undefined, "ball");
+    add(0.07, 2.63, 0.61, 0.55, 0.36, 0.22, "#f15076", undefined, "ball");
+    add(-0.1, 2.69, 0.78, 0.2, 0.23, 0.14, "#ce315b", undefined, "ball");
   }
-  const accessory = avatarAccessories[look.accessory];
-  const headOffset = accessory?.group === accessoryGroups.head ? hairTop : 0;
-  for (const [x, y, z, w, h, d, color, paint] of accessory?.pieces ?? []) {
-    boxes.push({
+  const headOffset =
+    accessory?.group === accessoryGroups.head ? hairTop - 0.15 : 0;
+  for (const [
+    x,
+    y,
+    z,
+    w,
+    h,
+    d,
+    color,
+    paint,
+    shape,
+    lean,
+    reach,
+  ] of accessory?.pieces ?? []) {
+    parts.push({
       x,
       y: y + headOffset,
-      z,
+      shape,
+      lean,
+      reach,
+      z: accessory.group === accessoryGroups.face ? z + 0.14 : z,
       w,
       h,
       d,
       color,
       paint,
       paintBack: accessory?.view === "back" ? paint : undefined,
-      bias: z >= 0.61 ? 0.1 : 0,
     });
   }
-  return boxes;
-}
-
-function shade(hex: string, amount: number) {
-  const rgb = [1, 3, 5].map((index) =>
-    Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round(parseInt(hex.slice(index, index + 2), 16) * amount),
-      ),
-    ),
-  );
-  return `rgb(${rgb.join(",")})`;
+  return parts;
 }
 
 export function drawAvatar(
@@ -510,10 +743,6 @@ export function drawAvatar(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const size = canvas.width;
-  const yaw = (angle * Math.PI) / 180;
-  const sin = Math.sin(yaw),
-    cos = Math.cos(yaw);
-  const tilt = 0.29;
   const accessory = avatarAccessories[look.accessory];
   const tallHat = accessory?.group === accessoryGroups.head;
   const tallHair = look.hair >= legacyPartCount;
@@ -548,12 +777,6 @@ export function drawAvatar(
   } else if (tallHair) {
     [zoom, mid] = portrait ? [0.255, 4.35] : [0.145, 2.98];
   }
-  const scale = size * zoom;
-  const project = ([x, y, z]: Point): [number, number] => [
-    size / 2 + (x * cos - z * sin) * scale,
-    size * 0.51 + (-y + mid + (x * sin + z * cos) * tilt) * scale,
-  ];
-  const depth = ([x, y, z]: Point) => x * sin + z * cos + y * tilt;
   const bg = avatarSkinTones[look.skin].background;
   const gradient = ctx.createRadialGradient(
     size * 0.35,
@@ -563,90 +786,26 @@ export function drawAvatar(
     size * 0.5,
     size * 0.72,
   );
-  gradient.addColorStop(0, "#fff9ed");
+  gradient.addColorStop(
+    0,
+    avatarSkinTones[look.skin].color === "#faf8ed" ? "#e1ecfa" : "#fff9ed",
+  );
   gradient.addColorStop(1, bg);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
-  if (!portrait) {
-    const [sx, sy] = project([0, 0, 0]);
+  if (!portrait && !focus) {
+    const sy = size * (0.51 + mid * zoom);
     ctx.save();
-    ctx.filter = `blur(${size * 0.011}px)`;
-    ellipse(ctx, sx, sy + size * 0.018, size * 0.29, size * 0.042, "#37445b29");
+    ctx.translate(size / 2, sy);
+    ctx.scale(size * zoom * 1.95, size * zoom * 0.41);
+    const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shadow.addColorStop(0, "#37274559");
+    shadow.addColorStop(1, "#37274500");
+    ctx.fillStyle = shadow;
+    ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
-  const surfaces: Surface[] = [];
-  for (const {
-    x,
-    y,
-    z,
-    w,
-    h,
-    d,
-    color,
-    paint,
-    paintBack,
-    paintSide,
-    bias = 0,
-  } of model(look)) {
-    const a: Point = [x, y + h, z + d],
-      b: Point = [x + w, y + h, z + d],
-      c: Point = [x + w, y, z + d],
-      e: Point = [x, y, z + d];
-    const backA: Point = [x, y + h, z],
-      backB: Point = [x + w, y + h, z],
-      backC: Point = [x + w, y, z],
-      backE: Point = [x, y, z];
-    const add = (corners: Point[], light: number, paint?: Paint) =>
-      surfaces.push({
-        corners,
-        color: shade(color, light),
-        highlight: shade(color, light * 1.08),
-        shadow: shade(color, light * 0.91),
-        paint,
-        depth:
-          corners.reduce((sum, p) => sum + depth(p), 0) / corners.length + bias,
-      });
-    if (cos >= 0) add([a, b, c, e], 0.99, paint);
-    else add([backB, backA, backE, backC], 0.9, paintBack);
-    add([backA, backB, b, a], 1.15);
-    if (sin >= 0) add([b, backB, backC, c], 0.76, paintSide);
-    else add([backA, a, e, backE], 0.8, paintSide);
-  }
-  surfaces.sort((a, b) => a.depth - b.depth);
-  for (const surface of surfaces) {
-    const points = surface.corners.map(project);
-    const [first, , opposite] = points;
-    const finish = ctx.createLinearGradient(
-      first[0],
-      first[1],
-      opposite[0],
-      opposite[1],
-    );
-    finish.addColorStop(0, surface.highlight);
-    finish.addColorStop(1, surface.shadow);
-    ctx.fillStyle = finish;
-    ctx.strokeStyle = surface.color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (surface.paint) {
-      const [tl, tr, , bl] = points;
-      ctx.save();
-      ctx.transform(
-        tr[0] - tl[0],
-        tr[1] - tl[1],
-        bl[0] - tl[0],
-        bl[1] - tl[1],
-        tl[0],
-        tl[1],
-      );
-      surface.paint(ctx);
-      ctx.restore();
-    }
-  }
+  renderParts(ctx, model(look), angle, zoom, mid);
 }
 
 export function renderAvatarFile(look: AvatarAppearance) {

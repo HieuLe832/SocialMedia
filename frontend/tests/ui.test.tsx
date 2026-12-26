@@ -13,6 +13,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../src/app/auth";
 import { AppRoutes } from "../src/app/App";
 import { api } from "../src/api/client";
+import { AvatarModel } from "../src/components/AvatarModel";
+import { avatarOutfits } from "../src/components/avatar-catalog";
 import { Avatar } from "../src/components/ui";
 import { HubConnectionBuilder, type HubConnection } from "@microsoft/signalr";
 
@@ -79,7 +81,38 @@ afterEach(() => {
   api.clear();
 });
 
-it("uses a block character avatar when a stored avatar is a one-pixel placeholder", () => {
+it("draws a deferred catalog thumbnail only when it scrolls into view", () => {
+  let visible: () => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        visible = () =>
+          callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  try {
+    const view = render(
+      <AvatarModel appearance={avatarOutfits[0].appearance} lazy />,
+    );
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled();
+    visible!();
+    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalled();
+    view.unmount();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("uses the updated default avatar when a stored avatar is a one-pixel placeholder", () => {
   const { container } = render(
     <Avatar user={{ ...user, avatarUrl: "/uploads/avatars/pixel.png" }} />,
   );
@@ -87,7 +120,9 @@ it("uses a block character avatar when a stored avatar is a one-pixel placeholde
   Object.defineProperty(avatar, "naturalWidth", { value: 1 });
   fireEvent.load(avatar);
   expect(container.querySelector("img")).toBeNull();
-  expect(container.querySelector(".avatar-illustration")).toBeTruthy();
+  expect(
+    container.querySelector(".avatar-illustration")?.getAttribute("style"),
+  ).toContain(".webp?v=3");
 });
 
 it("mixes catalog parts and saves the rendered avatar with the selected appearance", async () => {
@@ -166,6 +201,12 @@ it("saves an expanded accessory and reopens its group with the accessory selecte
   expect(
     studio.getByRole("button", { name: "Tai nghe", pressed: true }),
   ).toBeTruthy();
+  // Re-selecting the current part lets an older portrait be rendered again.
+  fireEvent.click(studio.getByRole("button", { name: "Tai nghe" }));
+  expect(
+    (studio.getByRole("button", { name: "Lưu avatar" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
   fireEvent.click(studio.getByRole("button", { name: "Vai & lưng" }));
   fireEvent.click(studio.getByRole("button", { name: "Đôi cánh băng" }));
   fireEvent.click(studio.getByRole("button", { name: "Lưu avatar" }));

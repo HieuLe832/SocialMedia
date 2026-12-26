@@ -1,3 +1,4 @@
+import type { Part } from "./avatar-geometry";
 import { type AvatarPaint, pixelArt, pixelRect } from "./avatar-texture";
 
 type Skin = {
@@ -298,80 +299,10 @@ export function paintPixelFace(
   }
 }
 
-type HairBlock = [
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  tone?: "light" | "dark",
-];
-const hairShapes = {
-  crop: [
-    [-1.03, 4.65, -0.76, 2.06, 0.43, 1.59],
-    [-0.91, 5.08, -0.66, 1.63, 0.15, 1.37, "light"],
-    [-1.04, 4.22, -0.71, 0.19, 0.43, 1.37, "dark"],
-    [0.85, 4.36, -0.71, 0.19, 0.36, 1.37, "dark"],
-  ],
-  sweep: [
-    [-1.04, 4.69, -0.78, 2.08, 0.4, 1.57],
-    [-0.95, 5.09, -0.61, 1.1, 0.31, 1.37, "light"],
-    [0.15, 5.09, -0.66, 0.72, 0.18, 1.27],
-    [-0.98, 4.48, 0.72, 0.9, 0.32, 0.24, "light"],
-    [0.74, 4.37, -0.72, 0.34, 0.44, 0.91, "dark"],
-  ],
-  bob: [
-    [-1.1, 4.63, -0.85, 2.2, 0.48, 1.7],
-    [-1.16, 3.59, -0.86, 0.39, 1.33, 1.5, "dark"],
-    [0.79, 3.59, -0.86, 0.39, 1.33, 1.5, "dark"],
-    [-0.83, 3.62, -0.9, 1.66, 1.06, 0.25, "dark"],
-    [-0.88, 4.5, 0.76, 1.74, 0.29, 0.17, "light"],
-  ],
-  bun: [
-    [-1.03, 4.64, -0.76, 2.06, 0.49, 1.57],
-    [-0.57, 5.12, -0.75, 1.14, 0.14, 1.2, "dark"],
-    [-0.43, 5.26, -0.51, 0.86, 0.49, 0.88],
-    [-0.32, 5.75, -0.42, 0.64, 0.12, 0.72, "light"],
-    [-0.91, 4.42, 0.69, 0.38, 0.33, 0.25, "light"],
-  ],
-  twin: [
-    [-1.05, 4.66, -0.76, 2.1, 0.41, 1.59],
-    [-1.18, 4.67, -0.61, 0.67, 0.65, 1.12, "light"],
-    [0.51, 4.67, -0.61, 0.67, 0.65, 1.12, "light"],
-    [-1.33, 3.93, -0.44, 0.39, 0.92, 0.58, "dark"],
-    [0.94, 3.93, -0.44, 0.39, 0.92, 0.58, "dark"],
-    [-0.62, 4.48, 0.73, 0.57, 0.31, 0.17],
-  ],
-  braids: [
-    [-1.06, 4.67, -0.78, 2.12, 0.46, 1.61],
-    [-0.9, 5.13, -0.67, 0.8, 0.17, 1.29, "light"],
-    [-1.16, 3.72, 0.32, 0.43, 1.14, 0.48],
-    [0.73, 3.72, 0.32, 0.43, 1.14, 0.48],
-    [-1.11, 3.38, 0.42, 0.34, 0.4, 0.38, "dark"],
-    [0.77, 3.38, 0.42, 0.34, 0.4, 0.38, "dark"],
-  ],
-  spikes: [
-    [-1.01, 4.74, -0.74, 2.02, 0.36, 1.55, "dark"],
-    [-0.94, 5.1, -0.62, 0.53, 0.39, 1.23],
-    [-0.36, 5.1, -0.66, 0.53, 0.68, 1.29, "light"],
-    [0.24, 5.1, -0.58, 0.6, 0.5, 1.28],
-    [0.61, 4.66, 0.64, 0.34, 0.63, 0.3],
-  ],
-  curls: [
-    [-1.07, 4.68, -0.82, 2.14, 0.53, 1.66],
-    [-1.12, 4.31, -0.61, 0.35, 0.66, 1.16, "dark"],
-    [0.77, 4.41, -0.69, 0.37, 0.59, 1.08, "dark"],
-    [-0.91, 5.13, -0.61, 0.63, 0.37, 1.12, "light"],
-    [-0.24, 5.17, -0.75, 0.63, 0.48, 1.13],
-    [0.41, 5.11, -0.54, 0.53, 0.3, 1.16, "light"],
-    [-0.46, 4.5, 0.78, 0.58, 0.41, 0.16, "light"],
-  ],
-} satisfies Record<string, HairBlock[]>;
-
 type Hairstyle = {
   name: string;
-  shape: keyof typeof hairShapes;
+  shape:
+    "crop" | "sweep" | "bob" | "bun" | "twin" | "braids" | "spikes" | "curls";
   color: string;
   light: string;
   dark: string;
@@ -491,16 +422,126 @@ export const avatarHairstyles: readonly Hairstyle[] = [
   },
 ];
 
-export function hairstylePieces(style: Hairstyle) {
-  const blocks: readonly HairBlock[] = hairShapes[style.shape];
-  return blocks.map(([x, y, z, w, h, d, tone]) => {
-    const color = tone ? style[tone] : style.color;
-    const paint: AvatarPaint = (ctx) => {
-      pixelRect(ctx, style.light, 2, 3, 9, 1);
-      pixelRect(ctx, style.light, 3, 5, 5, 1);
-      pixelRect(ctx, style.dark, 5, 13, 9, 1);
-    };
-    // Keep overlapping crown surfaces above the scalp when their depths nearly match.
-    return { x, y, z, w, h, d, color, paint, bias: y >= 4.6 ? 0.08 : 0 };
-  });
+export function hairstylePieces({ shape, color, light, dark }: Hairstyle) {
+  const hair: Part[] = [];
+  const lock = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    shade: string,
+    lean = 0,
+    profile: Part["shape"] = "ball",
+  ) =>
+    hair.push({
+      x: x - w / 2,
+      y,
+      z: z - d / 2,
+      w,
+      h,
+      d,
+      color: shade,
+      lean,
+      shape: profile,
+    });
+
+  // A shared crown and nape hug the scalp, with individual swept locks on top.
+  lock(
+    0,
+    4.45,
+    -0.035,
+    2.31,
+    shape === "crop" ? 0.78 : 0.91,
+    2.08,
+    color,
+    0,
+    "cap",
+  );
+  lock(0, 3.72, -0.48, 2.04, 1.47, 1.2, dark);
+  if (shape === "crop" || shape === "sweep") {
+    const sweep = shape === "sweep";
+    lock(
+      -0.34,
+      4.4,
+      0.68,
+      1.53,
+      sweep ? 0.97 : 0.68,
+      0.78,
+      light,
+      sweep ? -0.59 : -0.26,
+    );
+    lock(0.54, 4.49, 0.62, 0.98, 0.68, 0.67, color, 0.34);
+    for (const side of [-1, 1])
+      lock(side * 1.01, 4.05, 0.06, 0.32, 0.87, 1.24, dark, side * 0.09);
+  } else if (shape === "bob") {
+    lock(0, 3.49, -0.57, 2.34, 1.72, 1.15, dark, 0, "head");
+    for (const side of [-1, 1]) {
+      lock(
+        side * 0.98,
+        3.44,
+        0.02,
+        0.62,
+        1.59,
+        1.62,
+        color,
+        side * 0.16,
+        "head",
+      );
+      lock(side * 0.42, 4.37, 0.73, 1.12, 0.74, 0.69, light, side * 0.35);
+    }
+  } else if (shape === "bun") {
+    lock(0, 5.08, -0.21, 0.98, 0.8, 1.06, color);
+    lock(0.03, 5.51, -0.18, 0.72, 0.37, 0.75, light);
+    lock(-0.6, 4.33, 0.64, 0.83, 0.78, 0.64, light, -0.53);
+  } else if (shape === "twin" || shape === "braids") {
+    lock(-0.2, 4.4, 0.77, 1.16, 0.74, 0.69, light, -0.47);
+    for (const side of [-1, 1]) {
+      if (shape === "twin") {
+        lock(side * 1.04, 4.55, -0.27, 0.92, 0.9, 0.94, light);
+        lock(side * 1.21, 3.66, -0.32, 0.73, 1.31, 0.83, color, side * 0.31);
+      } else {
+        for (let i = 0; i < 5; i++)
+          lock(
+            side * (0.91 + 0.04 * (i % 2)),
+            4.33 - i * 0.25,
+            0.52,
+            0.48 - i * 0.035,
+            0.56,
+            0.61,
+            i % 2 ? dark : color,
+            side * (i % 2 ? 0.16 : -0.16),
+          );
+      }
+    }
+  } else if (shape === "spikes") {
+    for (const i of [-2, -1, 0, 1, 2])
+      lock(
+        i * 0.415,
+        4.73,
+        0,
+        0.81,
+        1.12 - Math.abs(i) * 0.19,
+        1.59,
+        i % 2 ? color : light,
+        -0.27,
+        "tip",
+      );
+  } else {
+    for (let i = 0; i < 9; i++) {
+      const a = (i * Math.PI * 2) / 9;
+      lock(
+        0.84 * Math.sin(a),
+        4.32 + 0.14 * Math.cos(a),
+        0.72 * Math.cos(a),
+        0.83,
+        0.82 + 0.08 * (i % 3),
+        0.83,
+        i % 3 ? color : light,
+      );
+    }
+    lock(-0.13, 4.91, -0.04, 1.45, 0.74, 1.36, color);
+  }
+  return hair;
 }
