@@ -95,3 +95,12 @@ development or test PostgreSQL connection with permission to create databases.
 The suites create and drop temporary databases. Never point them at production.
 
 Report what passed, what failed and any checks you could not run.
+
+## Commit and push identity
+
+Use `Codex <codex@openai.com>` as both Git author and committer for every
+commit you create. Do not add personal attribution or co-author trailers.
+Before pushing, verify both fields on every outgoing commit with
+`git log --format='%h %an <%ae> | %cn <%ce>' <remote-base>..HEAD`.
+Stop if either identity differs. GitHub records the authenticated account
+that pushes separately from these Git fields.
