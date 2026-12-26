@@ -64,7 +64,14 @@ test("mixes the new catalog parts and keeps them after reload", async ({
   const studio = page.getByRole("region", { name: "Ảnh đại diện" });
 
   await studio.getByRole("button", { name: "Phối sẵn" }).click();
-  await expect(studio.locator(".avatar-skin-card")).toHaveCount(54);
+  const outfits = studio.locator(".avatar-skin-card");
+  await expect(outfits).toHaveCount(54);
+  const clippedOutfits = await outfits.evaluateAll((cards) =>
+    cards
+      .filter((card) => card.scrollHeight > card.clientHeight)
+      .map((card) => card.textContent),
+  );
+  expect(clippedOutfits).toEqual([]);
   await studio.getByRole("button", { name: "Bướm hoàng hôn" }).click();
 
   const selections = [
