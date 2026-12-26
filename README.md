@@ -11,6 +11,20 @@ SocialMedia là ứng dụng mạng xã hội có giao diện tiếng Việt. Ng
 
 ## Chạy trên máy phát triển
 
+### Windows
+
+Cài Git, .NET SDK 10, Node.js 22 kèm npm, Windows Terminal và Docker Desktop. Khởi động Docker Desktop, mở PowerShell tại thư mục gốc của repo và chạy:
+
+```powershell
+.\start-dev.ps1
+```
+
+[Script PowerShell](start-dev.ps1) mở một cửa sổ Windows Terminal với hai khung song song. Khung bên trái tạo `.env` nếu cần, khởi động PostgreSQL và chạy migration trước khi khởi động API. Khung bên phải cài các gói npm và chạy Vite.
+
+Nếu chính sách PowerShell chặn script, có thể chạy `powershell.exe -ExecutionPolicy Bypass -File .\start-dev.ps1`. Để chạy riêng từng dịch vụ, dùng `-Mode Backend` hoặc `-Mode Frontend`. Khi muốn dừng, nhấn `Ctrl+C` ở mỗi khung và chạy `docker compose stop db`.
+
+### Linux hoặc WSL
+
 Các lệnh dưới đây dùng Bash trên Linux hoặc WSL. Cài Git, .NET SDK 10, Node.js 22 kèm npm, Docker có Compose v2 hỗ trợ `--wait`, OpenSSL và tmux. Khởi động Docker trước khi chạy.
 
 ```bash
@@ -40,6 +54,8 @@ Nếu không dùng tmux, mở hai terminal ở thư mục gốc và chạy `./st
 - Để dừng, chạy `tmux kill-session -t socialmedia-dev` hoặc nhấn `Ctrl+C` ở từng terminal nếu chạy riêng. Sau đó chạy `docker compose stop db` để dừng PostgreSQL và giữ dữ liệu.
 
 ## Kiểm thử
+
+Trên Windows, chạy `powershell.exe -ExecutionPolicy Bypass -File .\tests\start-dev.Tests.ps1` từ thư mục gốc để kiểm thử script khởi động.
 
 Chạy từ thư mục gốc. Các bài kiểm thử giao diện với Vitest và bước build không cần API đang chạy.
 
