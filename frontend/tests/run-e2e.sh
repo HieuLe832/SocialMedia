@@ -42,6 +42,9 @@ dotnet build "$project" --no-restore
 migration_attempted=true
 dotnet ef database update --no-build --project "$migration_project" --startup-project "$project"
 cp "$repo_dir/backend/SocialMedia.Api/appsettings.json" "$scratch/"
+# All browser accounts and the moderator share one IP. Fast runners can register
+# the whole suite in one minute, so give only this disposable API more headroom.
+TrafficLimits__Register=30 \
 dotnet "$repo_dir/backend/SocialMedia.Api/bin/Debug/net10.0/SocialMedia.Api.dll" --urls http://127.0.0.1:5087 --contentRoot "$scratch" >"$scratch/api.log" 2>&1 &
 api_pid=$!
 for attempt in {1..60}; do

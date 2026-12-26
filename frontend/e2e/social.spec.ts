@@ -10,7 +10,9 @@ async function register(page: Page, username: string, name: string) {
     .getByLabel("Email", { exact: true })
     .fill(username + "@example.test");
   await page.getByLabel("Mật khẩu").fill(password);
+  const registration = page.waitForResponse("**/api/v1/auth/register");
   await page.getByRole("button", { name: "Đăng ký" }).click();
+  expect((await registration).status(), "POST /api/v1/auth/register").toBe(201);
   await expect(page.getByRole("heading", { name: "Bảng tin" })).toBeVisible();
 }
 
