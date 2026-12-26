@@ -1,3 +1,5 @@
+import { memeBottoms } from "./avatar-meme-props";
+import { memeHeads } from "./avatar-meme-heads";
 import {
   type AvatarPaint,
   type AvatarPiece,
@@ -273,7 +275,7 @@ const cookerPanel: AvatarPaint = (ctx) => {
   pixelRect(ctx, "#ea795f", 7, 12, 2, 1);
 };
 
-export const costumeHeads: readonly CostumePart[] = [
+export const costumeHeads: readonly (CostumePart & { showFace?: boolean })[] = [
   {
     name: "Đầu hamster mặt lạnh",
     pieces: hamster(false),
@@ -408,6 +410,7 @@ export const costumeHeads: readonly CostumePart[] = [
       [-0.66, 3.63, 0.89, 1.32, 0.92, 0.08, "#a3b2b8", cookerPanel],
     ],
   },
+  ...memeHeads,
 ];
 
 export const costumeBottoms: readonly CostumePart[] = [
@@ -448,6 +451,7 @@ export const costumeBottoms: readonly CostumePart[] = [
       [0.12, 0.59, 1.1, 0.74, 0.25, 0.58, "#e6ded0"],
     ],
   },
+  ...memeBottoms,
 ];
 
 export const gagAccessories: readonly CostumePart[] = [

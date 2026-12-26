@@ -55,7 +55,7 @@ public sealed class AvatarCommands(IUserAccountStore accounts, IAvatarStorage st
     private const int LegacyPartCount = 5;
 
     // Keep these counts in catalog order, in sync with frontend/src/components/avatar-catalog.ts.
-    private static readonly int[] CatalogCounts = [29, 39, 29, 36, 23, 55];
+    private static readonly int[] CatalogCounts = [33, 55, 41, 48, 28, 65];
 
     private static bool IsCatalogCode(string code)
     {

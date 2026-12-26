@@ -64,7 +64,7 @@ test("mixes the new catalog parts and keeps them after reload", async ({
   const studio = page.getByRole("region", { name: "Ảnh đại diện" });
 
   await studio.getByRole("button", { name: "Phối sẵn" }).click();
-  await expect(studio.locator(".avatar-skin-card")).toHaveCount(34);
+  await expect(studio.locator(".avatar-skin-card")).toHaveCount(54);
   await studio.getByRole("button", { name: "Bướm hoàng hôn" }).click();
 
   const selections = [
@@ -672,4 +672,42 @@ test("profile updates, pinned posts, reports and moderator decisions", async ({
     await reviewerContext.close();
     await moderatorContext.close();
   }
+});
+
+test("changes the white hamster's expression and saves a mixed shopping cart outfit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await register(page, "e2e_hamster_mix", "Hamster tester");
+  await page.goto("/settings");
+  const studio = page.getByRole("region", { name: "Ảnh đại diện" });
+  const choose = async (name: string) =>
+    studio.getByRole("button", { name, exact: true }).click();
+  await choose("Phối sẵn");
+  await choose("Hamster trúng số");
+  await choose("Khuôn mặt");
+  await expect(
+    studio.getByText("Đầu hóa trang đang che khuôn mặt."),
+  ).toHaveCount(0);
+  const stage = studio.locator(".avatar-stage > canvas");
+  const readPreview = () =>
+    stage.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const laughing = await readPreview();
+  await choose("Hamster khóc thành sông");
+  await expect.poll(readPreview).not.toBe(laughing);
+  await choose("Áo");
+  await choose("Polo thu ngân");
+  await choose("Quần & giày");
+  await choose("Xe đẩy lệch bánh");
+  await choose("Lưu avatar");
+  await expect(studio.getByText("Đã cập nhật ảnh đại diện.")).toBeVisible();
+  await page.reload();
+  await expect(studio.locator(".avatar-studio-header img")).toHaveAttribute(
+    "src",
+    /catalog-v2294829362355-[a-f0-9]{32}\.png$/,
+  );
+  await choose("Khuôn mặt");
+  await expect(
+    studio.getByRole("button", { name: "Hamster khóc thành sông" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });

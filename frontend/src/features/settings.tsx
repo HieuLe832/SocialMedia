@@ -37,6 +37,7 @@ import {
   avatarOutfits,
   catalogCodeFromUrl,
   encodeAppearance,
+  coversFace,
   firstCostumeBottom,
   firstCostumeHead,
   randomAppearance,
@@ -474,7 +475,7 @@ function AvatarSettings() {
               ))}
             </div>
           )}
-          {category === "face" && appearance.hair >= firstCostumeHead && (
+          {category === "face" && coversFace(appearance.hair) && (
             <small className="avatar-catalog-note">
               Đầu hóa trang đang che khuôn mặt.
             </small>
@@ -528,8 +529,9 @@ function AvatarSettings() {
                         ...look,
                         accessory: 0,
                         hair:
-                          look.hair >= firstCostumeHead &&
-                          (active.key === "skin" || active.key === "face")
+                          (active.key === "skin" &&
+                            look.hair >= firstCostumeHead) ||
+                          (active.key === "face" && coversFace(look.hair))
                             ? 0
                             : look.hair,
                         pants:

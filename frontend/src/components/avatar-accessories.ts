@@ -1,3 +1,9 @@
+import {
+  memeProps,
+  memeHats,
+  balanceHands,
+  heartGift,
+} from "./avatar-meme-props";
 import { gagAccessories } from "./avatar-meme-costumes";
 import type {
   AvatarPaint as Paint,
@@ -1290,10 +1296,34 @@ export const avatarAccessories: readonly Accessory[] = [
       ],
     ],
   },
-  ...gagAccessories.map(({ name, pieces }) => ({
+  ...[...gagAccessories, ...memeProps].map(({ name, pieces }) => ({
     name,
     pieces,
     group: accessoryGroups.props,
     view: "body" as const,
   })),
+  ...memeHats.map(({ name, pieces }) => ({
+    name,
+    pieces,
+    group: head,
+    view: "portrait" as const,
+  })),
+  {
+    name: "Kính mọt sách",
+    group: face,
+    view: "portrait",
+    pieces: goggles("#292435", "#7487a1", glint, "#f8fbff", "#abbccb"),
+  },
+  {
+    name: "Hai tay sáu bảy",
+    group: accessoryGroups.props,
+    view: "body",
+    pieces: balanceHands,
+  },
+  {
+    name: "Ôm tim khổng lồ",
+    group: accessoryGroups.props,
+    view: "body",
+    pieces: heartGift,
+  },
 ];

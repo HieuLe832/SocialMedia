@@ -1,6 +1,92 @@
 import { type AvatarPaint, pixelArt, pixelRect } from "./avatar-texture";
 
 const motifs = {
+  sixSeven: [
+    "..111..22222",
+    ".11.......22",
+    "11.......22.",
+    "11111....22.",
+    "11..11..22..",
+    "11..11..22..",
+    ".1111...22..",
+  ],
+  buttons: [
+    "333333333333",
+    "311113322223",
+    "311113322223",
+    "311113322223",
+    "333333333333",
+    "............",
+    "..11....22..",
+  ],
+  cinema: [
+    "113311331133",
+    "331133113311",
+    "............",
+    "111111111111",
+    "122222222221",
+    "133333333331",
+    "122222222221",
+    "111111111111",
+  ],
+  bones: [
+    ".........1..",
+    "....1.1..11.",
+    "111.1.1..111",
+    "121111111111",
+    "111.1.1..111",
+    "....1.1..11.",
+    ".........1..",
+  ],
+  offline: [
+    "...111111...",
+    "211......111",
+    ".22.........",
+    "..2211111...",
+    "...22....1..",
+    "....22......",
+    ".....22.....",
+    ".....122....",
+    ".......22...",
+  ],
+  loading: [
+    "111111111111",
+    "1..........1",
+    "1.22.......1",
+    "1.22.......1",
+    "1..........1",
+    "111111111111",
+  ],
+  application: [
+    "11111111",
+    "1221...1",
+    "12211111",
+    "11111111",
+    "1......1",
+    "11111111",
+    "1....111",
+    "11111111",
+    "1..22221",
+    "11111111",
+  ],
+  chickenShop: [
+    "1...1.111.111",
+    "11.11.1...1..",
+    "1.1.1.111.1..",
+    "1...1.1...1..",
+    "1...1.1...111",
+    ".............",
+    "2222222222222",
+  ],
+  muted: [
+    "..111.2",
+    "..1112.",
+    "1.112.1",
+    "1..2..1",
+    ".12111.",
+    ".2.1...",
+    "2.111..",
+  ],
   lightning: [
     "....11.",
     "...11..",
@@ -97,6 +183,8 @@ type ShirtPattern =
   | "flannel"
   | "blazer"
   | "lab"
+  | "polo"
+  | "strong"
   | "belly";
 type Shirt = {
   name: string;
@@ -339,6 +427,99 @@ export const texturedShirts: readonly Shirt[] = [
     accent: "#e3b59b",
     motif: "shrug",
   },
+  {
+    name: "Polo thu ngân",
+    pattern: "polo",
+    base: "#16796d",
+    trim: "#154947",
+    accent: "#ffcf52",
+  },
+  {
+    name: "Hoodie tắt mic",
+    pattern: "hoodie",
+    base: "#374458",
+    trim: "#222d41",
+    accent: "#e9e8e3",
+    motif: "muted",
+  },
+  {
+    name: "Bụng hamster giấy",
+    pattern: "belly",
+    base: "#faf8ed",
+    trim: "#fffefa",
+    accent: "#e8b7b1",
+  },
+  {
+    name: "Áo sáu bảy",
+    pattern: "graphic",
+    base: "#27386b",
+    trim: "#ffc640",
+    accent: "#62dffa",
+    motif: "sixSeven",
+  },
+  {
+    name: "Áo hai nút khó chọn",
+    pattern: "graphic",
+    base: "#575275",
+    trim: "#de413e",
+    accent: "#4589ec",
+    motif: "buttons",
+  },
+  {
+    name: "Cơ bụng vẽ tay",
+    pattern: "strong",
+    base: "#dea679",
+    trim: "#8f533e",
+    accent: "#f9c993",
+  },
+  {
+    name: "Áo điện ảnh tuyệt đối",
+    pattern: "graphic",
+    base: "#28262b",
+    trim: "#99999e",
+    accent: "#36343b",
+    motif: "cinema",
+  },
+  {
+    name: "Áo cá hết thịt",
+    pattern: "graphic",
+    base: "#374745",
+    trim: "#f3f1db",
+    accent: "#dc6a51",
+    motif: "bones",
+  },
+  {
+    name: "Áo mất Wi-Fi",
+    pattern: "graphic",
+    base: "#352c42",
+    trim: "#e8dbfc",
+    accent: "#f65c62",
+    motif: "offline",
+  },
+  {
+    name: "Áo tải mãi không xong",
+    pattern: "graphic",
+    base: "#25333e",
+    trim: "#d5e5dd",
+    accent: "#6ae9a2",
+    motif: "loading",
+  },
+  {
+    name: "Áo đơn xin việc",
+    pattern: "graphic",
+    base: "#54708d",
+    trim: "#fff6e5",
+    accent: "#d95f5b",
+    motif: "application",
+  },
+  {
+    name: "Áo tiệm gà MFC",
+    pattern: "graphic",
+    base: "#b13130",
+    trim: "#fff1ce",
+    accent: "#ffb536",
+    motif: "chickenShop",
+  },
 ];
 
 export function shirtTexture(
@@ -398,6 +579,37 @@ export function shirtTexture(
     }
 
     switch (pattern) {
+      case "polo":
+        art(["22......22", "222....222", ".222..222.", "..22..22.."], 3, 0);
+        fill(trim, 7, 2, 2, 5);
+        for (const y of [3, 5]) fill(accent, 7, y, 1, 1);
+        ctx.save();
+        ctx.translate(0.61, 0.39);
+        ctx.rotate(-0.14);
+        fill("#fff4d6", 0, 0, 6, 4);
+        fill(accent, 0, 0, 6, 1);
+        fill(trim, 1, 2, 4, 1);
+        ctx.restore();
+        fill(trim, 0, 13, 16, 3);
+        fill(accent, 0, 13, 16, 0.6);
+        break;
+      case "strong":
+        art(
+          [
+            ".11111..11111.",
+            "1.....22.....1",
+            "......22......",
+            ".222222222222.",
+          ],
+          1,
+          3,
+        );
+        for (const y of [8, 11, 14]) {
+          fill(trim, 4, y, 8, 0.65);
+          fill(accent, 5, y + 0.7, 6, 0.55);
+        }
+        fill(trim, 7.65, 6, 0.7, 8);
+        break;
       case "lab":
         art(
           [
@@ -460,7 +672,8 @@ export function shirtTexture(
           fill(accent, x, 2, 1, 4);
           fill(trim, x, 6, 1, 1);
         }
-        if (motif) art(motifs[motif], 4, 5);
+        if (motif === "muted") art(motifs.muted, 4.5, 4, [accent, "#ff6968"]);
+        else if (motif) art(motifs[motif], 4, 5);
         break;
       case "work":
       case "flannel":

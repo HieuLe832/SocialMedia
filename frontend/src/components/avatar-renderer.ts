@@ -20,6 +20,7 @@ import {
   pixelFaces,
 } from "./avatar-features";
 import { costumeBottoms, costumeHeads } from "./avatar-meme-costumes";
+import { illustratedFaces } from "./avatar-expressions";
 import { paintReaction, reactionFaces } from "./avatar-reactions";
 import type { AvatarPaint as Paint } from "./avatar-texture";
 
@@ -167,15 +168,31 @@ function paintLegacyFace(
   }
 }
 
-function face(appearance: AvatarAppearance): Paint {
+function face(appearance: AvatarAppearance, whiteMask = false): Paint {
   const skin = avatarSkinTones[appearance.skin];
   const expression = pixelFaces[appearance.face - legacyPartCount];
   const reaction =
     reactionFaces[appearance.face - legacyPartCount - pixelFaces.length];
-  const ink = skin.lightInk ? "#fff0db" : "#2b232e";
+  const illustration =
+    illustratedFaces[
+      appearance.face -
+        legacyPartCount -
+        pixelFaces.length -
+        reactionFaces.length
+    ];
+  const ink = skin.lightInk && !whiteMask ? "#fff0db" : "#2b232e";
   return (ctx) => {
-    skin.paint?.(ctx);
-    if (reaction) paintReaction(ctx, reaction, ink);
+    if (!whiteMask) skin.paint?.(ctx);
+    if (illustration) {
+      ctx.save();
+      if (skin.lightInk && !whiteMask) {
+        // Lift dark linework off deep skin tones at both thumbnail and export size.
+        ctx.shadowColor = "#ffecd6c9";
+        ctx.shadowBlur = Math.max(1, Math.abs(ctx.getTransform().a) * 0.025);
+      }
+      illustration.paint(ctx);
+      ctx.restore();
+    } else if (reaction) paintReaction(ctx, reaction, ink);
     else if (expression) paintPixelFace(ctx, expression, ink);
     else paintLegacyFace(ctx, appearance.face, ink);
 
@@ -387,9 +404,12 @@ function model(look: AvatarAppearance): Box[] {
   let hairTop = legacyHairHeights[look.hair];
   if (costumeHead) {
     hairTop = 0;
-    for (const [x, y, z, w, h, d, color, paint] of costumeHead.pieces) {
+    for (const [index, piece] of costumeHead.pieces.entries()) {
+      const [x, y, z, w, h, d, color, paint] = piece;
       hairTop = Math.max(hairTop, y + h);
-      add(x, y, z, w, h, d, color, paint, z >= 0.61 ? 0.1 : 0);
+      const texture =
+        costumeHead.showFace && index === 0 ? face(look, true) : paint;
+      add(x, y, z, w, h, d, color, texture, z >= 0.61 ? 0.1 : 0);
     }
   } else {
     add(-1, 3.32, -0.72, 2, 1.65, 1.53, color, face(look));
@@ -506,7 +526,10 @@ export function drawAvatar(
   } else if (focus === "pants") {
     [zoom, mid] = costumeBottom ? [0.214, 1.55] : [0.29, 1.02];
   } else if (portrait && costumeBottom) {
-    [zoom, mid] = [0.145, 2.92];
+    [zoom, mid] = tallHat ? [0.125, 3.3] : [0.145, 2.92];
+  } else if (portrait && accessory?.group === accessoryGroups.props) {
+    // Include both hands and the prop in the saved profile image.
+    [zoom, mid] = [0.19, 3.55];
   } else if (tallHat) {
     [zoom, mid] = tallHair
       ? portrait

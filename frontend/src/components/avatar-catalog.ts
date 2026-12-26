@@ -12,11 +12,18 @@ import {
 import { texturedPants, texturedShirts } from "./avatar-clothing";
 
 import { costumeBottoms, costumeHeads } from "./avatar-meme-costumes";
+import { illustratedFaces } from "./avatar-expressions";
 import { reactionFaces } from "./avatar-reactions";
 
 export const legacyPartCount = 5;
 export const firstCostumeHead = legacyPartCount + avatarHairstyles.length;
 export const firstCostumeBottom = legacyPartCount + texturedPants.length;
+
+export function coversFace(hair: number) {
+  const head = costumeHeads[hair - firstCostumeHead];
+  return !!head && !head.showFace;
+}
+
 const lastLegacyAccessory = 40;
 const expandedPrefix = "v2";
 
@@ -37,6 +44,7 @@ export const catalog = [
       "Lêu lêu",
       ...pixelFaces.map(({ name }) => name),
       ...reactionFaces.map(({ name }) => name),
+      ...illustratedFaces.map(({ name }) => name),
     ],
   },
   {
@@ -176,6 +184,26 @@ const themedOutfits: readonly [
   ["Chủ tịch ghế nhựa", [10, 29, 5, 32, 22, 0]],
   ["Ngỗng cướp bữa trưa", [8, 34, 10, 35, 5, 54]],
   ["Sếp nồi cơm", [24, 38, 28, 17, 15, 0]],
+  ["Hamster trúng số", [29, 47, 29, 38, 11, 55]],
+  ["Hamster thất tình", [29, 48, 29, 38, 22, 56]],
+  ["Đang trực tiếp, đừng cười", [12, 39, 0, 37, 26, 2]],
+  ["Cố giữ bình tĩnh", [30, 40, 0, 41, 2, 2]],
+  ["Thu ngân hết ca", [29, 42, 32, 36, 23, 57]],
+  ["Sáu hay bảy?", [10, 41, 1, 39, 6, 63]],
+  ["Khỉ không biết gì", [11, 41, 34, 40, 22, 0]],
+  ["Sếp nhìn thấy rồi", [10, 41, 33, 17, 26, 58]],
+  ["Bác sĩ quên đeo kính", [24, 38, 38, 31, 4, 53]],
+  ["Cá mập chạy bộ", [20, 33, 36, 43, 24, 0]],
+  ["Bình thường mà", [10, 40, 35, 44, 25, 0]],
+  ["Tôm chờ tan ca", [22, 32, 39, 45, 26, 0]],
+  ["Mì tôm chính hiệu", [22, 42, 39, 43, 27, 0]],
+  ["Gõ cửa lúc ba giờ", [11, 33, 37, 46, 4, 57]],
+  ["Mèo ngủ trong xe", [10, 38, 40, 32, 23, 59]],
+  ["Chủ tiệm gà MFC", [0, 38, 25, 47, 22, 0]],
+  ["Đỉnh cao điện ảnh", [32, 43, 0, 42, 4, 62]],
+  ["Khóc hết nước mắt", [29, 48, 30, 38, 27, 64]],
+  ["Dưa hấu biết đi", [29, 49, 31, 38, 24, 0]],
+  ["Hề kẹt xe", [29, 44, 0, 40, 23, 60]],
 ];
 
 export const avatarOutfits = [

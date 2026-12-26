@@ -110,6 +110,15 @@ export const avatarSkinTones: readonly Skin[] = [
     lightInk: true,
     paint: skinMarks([".1.", "111", ".1."], "#72e1ef"),
   },
+  { name: "Trắng giấy", color: "#faf8ed", background: "#c3d4eb" },
+  { name: "Xanh võ sĩ", color: "#78af65", background: "#ecd6fd" },
+  {
+    name: "Đỏ ngượng chín mặt",
+    color: "#f16853",
+    background: "#fae7bd",
+    paint: skinMarks(["1.1", "1.1"], "#f2a675"),
+  },
+  { name: "Xám phim cũ", color: "#aaa8a9", background: "#d2d7df" },
 ];
 
 const eyes = {
