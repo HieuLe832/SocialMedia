@@ -72,8 +72,8 @@ try {
     $project = 'backend/SocialMedia.Api/SocialMedia.Api.csproj'
     $migrations = 'backend/SocialMedia.Infrastructure/SocialMedia.Infrastructure.csproj'
 
-    Write-Host 'Starting PostgreSQL...'
-    Invoke-CheckedCommand 'docker' @('compose', 'up', '-d', '--wait', 'db')
+    Write-Host 'Starting development services...'
+    Invoke-CheckedCommand 'docker' @('compose', 'up', '-d', '--wait')
     Write-Host 'Restoring, building and migrating the backend...'
     Invoke-CheckedCommand 'dotnet' @('tool', 'restore')
     Invoke-CheckedCommand 'dotnet' @('restore', $project)

@@ -1,3 +1,4 @@
+import { notificationQueries } from "../api/notifications";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Search, ArrowUpRight } from "lucide-react";
@@ -16,10 +17,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [search, setSearch] = useState("");
   const notifications = useQuery({
-    queryKey: ["notification-count"],
+    queryKey: notificationQueries.count,
     queryFn: ({ signal }) =>
       api.get<NotificationPage>("/notifications?limit=1", signal),
-    refetchInterval: 30_000,
+    refetchInterval: notificationQueries.pollInterval,
   });
   const logout = useAction(
     () => api.logout(),

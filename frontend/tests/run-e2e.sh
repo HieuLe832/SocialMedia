@@ -12,6 +12,7 @@ test_database="socialmedia_test_e2e_$(node -p "require('node:crypto').randomByte
 export ConnectionStrings__DefaultConnection="${SOCIALMEDIA_TEST_POSTGRES%;};Database=$test_database;Pooling=false"
 export Auth__SigningKey="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
 export ASPNETCORE_ENVIRONMENT=Development
+export RabbitMQ__Uri="${SOCIALMEDIA_TEST_RABBITMQ:-}"
 api_pid=""
 migration_attempted=false
 

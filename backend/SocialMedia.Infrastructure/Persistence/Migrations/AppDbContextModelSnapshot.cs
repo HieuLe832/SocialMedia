@@ -500,6 +500,11 @@ namespace SocialMedia.Api.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("PendingDelivery")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("PostId")
                         .HasColumnType("uuid");
 
@@ -521,6 +526,9 @@ namespace SocialMedia.Api.Data.Migrations
                     b.HasIndex("CommentId");
 
                     b.HasIndex("PostId");
+
+                    b.HasIndex("CreatedAt", "Id")
+                        .HasFilter("\"PendingDelivery\"");
 
                     b.HasIndex("RecipientId", "CreatedAt", "Id")
                         .IsDescending(false, true, true);

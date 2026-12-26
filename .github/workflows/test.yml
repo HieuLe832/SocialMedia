@@ -8,6 +8,18 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     services:
+      rabbitmq:
+        image: rabbitmq:4.1-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: test
+          RABBITMQ_DEFAULT_PASS: test_ci
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
       postgres:
         image: postgres:17-alpine
         env:
@@ -22,6 +34,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
+      SOCIALMEDIA_TEST_RABBITMQ: amqp://test:test_ci@127.0.0.1:5672
       SOCIALMEDIA_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=socialmedia_test;Password=socialmedia_test_ci
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +53,18 @@ jobs:
     # Playwright 1.56.1 supports Ubuntu 24.04.
     runs-on: ubuntu-24.04
     services:
+      rabbitmq:
+        image: rabbitmq:4.1-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: test
+          RABBITMQ_DEFAULT_PASS: test_ci
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
       postgres:
         image: postgres:17-alpine
         env:
@@ -54,6 +79,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
+      SOCIALMEDIA_TEST_RABBITMQ: amqp://test:test_ci@127.0.0.1:5672
       SOCIALMEDIA_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=socialmedia_test;Password=socialmedia_test_ci
     steps:
       - uses: actions/checkout@v4

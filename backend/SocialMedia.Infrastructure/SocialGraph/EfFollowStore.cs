@@ -50,25 +50,19 @@ internal sealed class EfFollowStore(AppDbContext db, Visibility visibility, Noti
     {
         using var layerActivity = LayerActivity.Start("EfFollowStore.FollowersAsync");
         await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
-        var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
-        var followers = await db.Follows.AsNoTracking().Where(follow => follow.FolloweeId == targetId && visibleUsers.Contains(follow.FollowerId))
+        var followers = db.Follows.AsNoTracking().Where(follow => follow.FolloweeId == targetId)
             .OrderByDescending(follow => follow.CreatedAt).ThenBy(follow => follow.FollowerId)
-            .Skip((page - 1) * pageSize).Take(pageSize + 1)
-            .Select(follow => new UserSummary(follow.FollowerId, follow.Follower.UserName!, follow.Follower.DisplayName, follow.Follower.AvatarUrl))
-            .ToListAsync(cancellationToken);
-        return new PageResult<UserSummary>(followers.Take(pageSize).ToArray(), page, pageSize, followers.Count > pageSize);
+            .Select(follow => follow.Follower);
+        return await visibility.UserPageAsync(viewerId, followers, page, pageSize, cancellationToken);
     }
 
     public async Task<PageResult<UserSummary>> FollowingAsync(Guid viewerId, Guid targetId, int page, int pageSize, CancellationToken cancellationToken)
     {
         using var layerActivity = LayerActivity.Start("EfFollowStore.FollowingAsync");
         await visibility.EnsureUserAsync(viewerId, targetId, cancellationToken);
-        var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
-        var following = await db.Follows.AsNoTracking().Where(follow => follow.FollowerId == targetId && visibleUsers.Contains(follow.FolloweeId))
+        var following = db.Follows.AsNoTracking().Where(follow => follow.FollowerId == targetId)
             .OrderByDescending(follow => follow.CreatedAt).ThenBy(follow => follow.FolloweeId)
-            .Skip((page - 1) * pageSize).Take(pageSize + 1)
-            .Select(follow => new UserSummary(follow.FolloweeId, follow.Followee.UserName!, follow.Followee.DisplayName, follow.Followee.AvatarUrl))
-            .ToListAsync(cancellationToken);
-        return new PageResult<UserSummary>(following.Take(pageSize).ToArray(), page, pageSize, following.Count > pageSize);
+            .Select(follow => follow.Followee);
+        return await visibility.UserPageAsync(viewerId, following, page, pageSize, cancellationToken);
     }
 }

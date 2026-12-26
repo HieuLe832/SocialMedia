@@ -54,13 +54,9 @@ internal sealed class EfPostLikes(AppDbContext db, Visibility visibility, TimePr
     {
         using var layerActivity = LayerActivity.Start("EfPostLikes.LikesAsync");
         await visibility.EnsurePostAsync(viewerId, postId, cancellationToken);
-        var visibleUsers = visibility.Users(viewerId).Select(user => user.Id);
-        var likes = await db.PostLikes.AsNoTracking()
-            .Where(like => like.PostId == postId && visibleUsers.Contains(like.UserId))
+        var likers = db.PostLikes.AsNoTracking().Where(like => like.PostId == postId)
             .OrderByDescending(like => like.CreatedAt).ThenBy(like => like.UserId)
-            .Skip((page - 1) * pageSize).Take(pageSize + 1)
-            .Select(like => new UserSummary(like.UserId, like.User.UserName!, like.User.DisplayName, like.User.AvatarUrl))
-            .ToListAsync(cancellationToken);
-        return new PageResult<UserSummary>(likes.Take(pageSize).ToArray(), page, pageSize, likes.Count > pageSize);
+            .Select(like => like.User);
+        return await visibility.UserPageAsync(viewerId, likers, page, pageSize, cancellationToken);
     }
 }

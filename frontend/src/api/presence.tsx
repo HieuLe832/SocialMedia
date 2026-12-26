@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { notificationRefresh } from "./notifications";
 import {
   HubConnectionBuilder,
   HubConnectionState,
@@ -24,12 +26,14 @@ type PresenceMap = ReadonlyMap<string, PresenceStatus>;
 const PresenceContext = createContext<PresenceMap>(new Map());
 
 export function PresenceProvider({ children }: { children: ReactNode }) {
+  const client = useQueryClient();
   const userId = useAuth().session?.user.id;
   const [statuses, setStatuses] = useState<PresenceMap>(() => new Map());
 
   useEffect(() => {
     setStatuses(new Map());
     if (!userId) return;
+    const refresh = notificationRefresh(client);
     let disposed = false;
     let retryTimer: number | undefined;
     let staleTimer: number | undefined;
@@ -80,23 +84,31 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    connection.on("NotificationsChanged", () => {
+      if (!disposed) refresh.schedule();
+    });
     connection.on("PresenceChanged", (status: PresenceStatus) => {
       if (!disposed)
         setStatuses((previous) => new Map(previous).set(status.userId, status));
     });
     connection.onreconnecting(expireSoon);
-    connection.onreconnected(() => void sync());
+    connection.onreconnected(() => {
+      if (disposed) return;
+      refresh.schedule();
+      void sync();
+    });
     connection.onclose(scheduleRetry);
     const poll = window.setInterval(() => void sync(), 60_000);
     void start();
     return () => {
       disposed = true;
+      refresh.dispose();
       window.clearInterval(poll);
       window.clearTimeout(retryTimer);
       window.clearTimeout(staleTimer);
       void connection.stop().catch(() => undefined);
     };
-  }, [userId]);
+  }, [client, userId]);
 
   return (
     <PresenceContext.Provider value={statuses}>

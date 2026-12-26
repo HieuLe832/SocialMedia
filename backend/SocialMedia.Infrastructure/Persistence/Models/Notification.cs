@@ -16,4 +16,5 @@ public sealed class Notification
     public Comment? Comment { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
+    public bool PendingDelivery { get; set; }
 }

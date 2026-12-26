@@ -56,7 +56,7 @@ try {
     Assert-Equal 'Host=localhost;Port=55432;Database=socialmedia;Username=socialmedia;Password=socialmedia_local_dev' $env:ConnectionStrings__DefaultConnection
     Assert-Equal 'Development' $env:ASPNETCORE_ENVIRONMENT
     Assert-Equal 'docker,dotnet,dotnet,dotnet,dotnet,dotnet' ($global:StartDevTestCommands.Name -join ',')
-    Assert-Equal 'compose|up|-d|--wait|db' $global:StartDevTestCommands[0].Arguments
+    Assert-Equal 'compose|up|-d|--wait' $global:StartDevTestCommands[0].Arguments
     Assert-Equal 'tool|restore' $global:StartDevTestCommands[1].Arguments
     Assert-Equal 'restore|backend/SocialMedia.Api/SocialMedia.Api.csproj' $global:StartDevTestCommands[2].Arguments
     Assert-Equal 'build|backend/SocialMedia.Api/SocialMedia.Api.csproj|--no-restore' $global:StartDevTestCommands[3].Arguments
@@ -85,7 +85,7 @@ try {
 } finally {
     foreach ($entry in @('.env', '.env.example', 'start-dev.ps1', 'frontend')) {
         $path = Join-Path $fixture $entry
-        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
     }
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture }
 }

@@ -132,6 +132,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.ToTable("Notifications", table => table.HasCheckConstraint("CK_Notifications_DistinctUsers", "\"RecipientId\" <> \"ActorId\""));
             entity.HasKey(notification => notification.Id);
+            entity.Property(notification => notification.PendingDelivery).HasDefaultValue(false);
+            entity.HasIndex(notification => new { notification.CreatedAt, notification.Id })
+                .HasFilter("\"PendingDelivery\"");
             entity.Property(notification => notification.Type).HasConversion<string>().HasMaxLength(20);
             entity.HasIndex(notification => new { notification.RecipientId, notification.CreatedAt, notification.Id }).IsDescending(false, true, true);
             entity.HasOne(notification => notification.Recipient).WithMany()

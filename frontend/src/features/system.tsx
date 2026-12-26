@@ -13,6 +13,7 @@ const views = [
   { id: "architecture", label: "Clean Architecture", icon: "layers" },
   { id: "requests", label: "Luồng request", icon: "flow" },
   { id: "concurrency", label: "Xử lý đồng thời", icon: "probe" },
+  { id: "rabbit", label: "RabbitMQ", icon: "bell" },
   { id: "changelog", label: "Nhật ký thay đổi", icon: "compose" },
 ] as const;
 
@@ -276,6 +277,24 @@ function Deployment() {
   );
 }
 
+function FlowSteps({ steps }: { steps: RequestFlow["steps"] }) {
+  return (
+    <ol className="system-steps">
+      {steps.map(([layer, name, detail]) => (
+        <li key={name}>
+          <span className="system-step-layer">
+            <MachIcon name={layerIcons[layer]} size={24} /> {layer}
+          </span>
+          <div>
+            <strong>{name}</strong>
+            <p>{detail}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Requests() {
   const [flow, setFlow] = useState(flows[0]);
   return (
@@ -304,19 +323,7 @@ function Requests() {
       <div className="system-endpoint">
         <code>{flow.endpoint}</code>
       </div>
-      <ol className="system-steps">
-        {flow.steps.map(([layer, name, detail]) => (
-          <li key={name}>
-            <span className="system-step-layer">
-              <MachIcon name={layerIcons[layer]} size={24} /> {layer}
-            </span>
-            <div>
-              <strong>{name}</strong>
-              <p>{detail}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <FlowSteps steps={flow.steps} />
       <div className="system-response">
         <span>↳ Trả về frontend</span>
         <code>{flow.result}</code>
@@ -377,10 +384,99 @@ export function SystemPage() {
         {view === "architecture" && <Architecture />}
         {view === "requests" && <Requests />}
         {view === "concurrency" && <ConcurrencyLab />}
+        {view === "rabbit" && <NotificationFlow />}
         {view === "changelog" && (
           <Changelog openLab={() => setView("concurrency")} />
         )}
       </main>
     </div>
+  );
+}
+
+const scenarios = [
+  {
+    label: "Bình thường",
+    delivery:
+      "Mỗi máy chủ API có một hàng đợi riêng. Máy chủ có kết nối của Bình kiểm tra quyền xem rồi gửi tín hiệu NotificationsChanged cho Bình.",
+    publish:
+      "Worker đọc tối đa 50 bản ghi đang chờ. Khi RabbitMQ xác nhận đã nhận sự kiện, worker mới bỏ cờ chờ gửi.",
+    result:
+      "Chuông và hộp thông báo cùng tải lại. Một lượt thích mới làm số chưa đọc tăng từ 0 lên 1.",
+  },
+  {
+    label: "Mất kết nối",
+    delivery:
+      "Trong lúc chờ, SignalR không nhận được tín hiệu mới. Bình vẫn có thể mở hộp thông báo vì API đọc trực tiếp từ PostgreSQL.",
+    publish:
+      "RabbitMQ tạm ngừng. Cờ chờ gửi vẫn còn trong PostgreSQL. Worker thử kết nối lại sau 5 giây, còn yêu cầu thích bài đã hoàn tất.",
+    result:
+      "Giao diện vẫn kiểm tra mỗi 30 giây. Khi kết nối phục hồi, sự kiện đến muộn chỉ yêu cầu đọc lại dữ liệu.",
+  },
+  {
+    label: "Gửi trùng",
+    delivery:
+      "Cùng một ID có thể đến hai lần. Trước mỗi lần gửi, máy chủ kiểm tra Bình còn được xem thông báo hay không, kể cả khi Bình vừa chặn An.",
+    publish:
+      "Worker dừng sau khi RabbitMQ nhận sự kiện nhưng trước khi bỏ cờ. Lần chạy tiếp theo phát lại cùng một ID.",
+    result:
+      "Trình duyệt đọc số chưa đọc từ API, không cộng thêm theo từng sự kiện. Hai lần gửi vẫn chỉ có một lượt thích.",
+  },
+];
+
+function NotificationFlow() {
+  const [scenario, select] = useState(scenarios[0]);
+  return (
+    <section className="system-panel">
+      <div className="system-section-heading">
+        <div>
+          <h2>Từ lượt thích đến chuông thông báo</h2>
+          <p>
+            Minh họa khi bật RabbitMQ. Chọn tình huống để xem điều gì xảy ra sau
+            khi An thích bài của Bình. Bình luận và lượt theo dõi cũng đi theo
+            luồng này.
+          </p>
+        </div>
+      </div>
+      <div
+        className="system-flow-options"
+        role="group"
+        aria-label="Tình huống gửi thông báo"
+      >
+        {scenarios.map((item) => (
+          <button
+            key={item.label}
+            aria-pressed={item === scenario}
+            onClick={() => select(item)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        <FlowSteps
+          steps={[
+            [
+              "PostgreSQL",
+              "Transactional Outbox",
+              "Lượt thích và thông báo có cờ PendingDelivery được lưu trong cùng giao dịch. Nếu giao dịch thất bại, cả hai đều bị hủy.",
+            ],
+            [
+              "Infrastructure",
+              "RabbitMQ · Publisher confirms",
+              scenario.publish,
+            ],
+            ["API", "Fanout và SignalR", scenario.delivery],
+            [
+              "Frontend",
+              "TanStack Query",
+              "Trình duyệt chỉ nhận tín hiệu, không nhận nội dung riêng tư. Các tín hiệu trong 250 ms được gộp lại để tải lại dữ liệu từ API.",
+            ],
+          ]}
+        />
+        <div className="system-response">
+          <span>{scenario.result}</span>
+        </div>
+      </div>
+    </section>
   );
 }

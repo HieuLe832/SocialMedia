@@ -73,6 +73,23 @@ public sealed class ContractTests : ApiTest
     }
 
     [Fact]
+    public async Task Outbox_upgrade_preserves_existing_notifications_without_replaying_them()
+    {
+        var author = await Register("existing_author");
+        var actor = await Register("existing_actor");
+        await Expect(actor.Http, "PUT", $"/users/{author.Account.Id}/follow", 204);
+        await InDb(async db =>
+        {
+            var id = await db.Notifications.Select(n => n.Id).SingleAsync();
+            await db.Database.MigrateAsync("20261225051630_AddUserLastSeenAt");
+            await db.Database.MigrateAsync();
+            var existing = await db.Notifications.SingleAsync();
+            Assert.Equal(id, existing.Id);
+            Assert.False(existing.PendingDelivery);
+        });
+    }
+
+    [Fact]
     public async Task Migrating_an_existing_database_preserves_data_and_history()
     {
         var (account, _, _) = await Register("migration_existing");

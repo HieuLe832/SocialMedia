@@ -740,3 +740,30 @@ test("guests compare measured counter updates on the system page", async ({
     ),
   ).toBe(false);
 });
+
+test("refreshes the open inbox and badge before the polling interval", async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env.SOCIALMEDIA_TEST_RABBITMQ, "Requires a test broker");
+  const second = await browser.newContext();
+  try {
+    await register(page, "e2e_inbox", "Bình");
+    const actor = await second.newPage();
+    await register(actor, "e2e_reader", "Lan");
+    await actor.goto("/search?q=e2e_inbox");
+    await page.goto("/notifications");
+    await expect(page.getByText("Chưa có thông báo")).toBeVisible();
+    await actor
+      .getByRole("main")
+      .getByRole("button", { name: "Theo dõi", exact: true })
+      .click();
+    await expect(page.locator(".notification-body")).toContainText(
+      "Lan đã theo dõi bạn.",
+      { timeout: 10000 },
+    );
+    await expect(page.locator(".nav-count")).toHaveText("1");
+  } finally {
+    await second.close();
+  }
+});

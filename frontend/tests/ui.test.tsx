@@ -781,3 +781,40 @@ it("opens the concurrency article from the changelog and lets guests retry a fai
     ).disabled,
   ).toBe(false);
 });
+
+it("explains RabbitMQ recovery on the public system page", async () => {
+  renderApp("/system");
+  fireEvent.click(await screen.findByRole("button", { name: "RabbitMQ" }));
+  expect(screen.getByText(/Transactional Outbox/i)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mất kết nối" }));
+  expect(screen.getByText(/30 giây/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Gửi trùng" }));
+  expect(screen.getByText(/không cộng thêm/i)).toBeTruthy();
+});
+
+it("refreshes both notification queries on a burst without incrementing locally", async () => {
+  api.setSession(login);
+  let unreadCount = 0;
+  const get = vi
+    .spyOn(api, "get")
+    .mockImplementation(
+      async () => ({ items: [], nextCursor: null, unreadCount }) as never,
+    );
+  renderApp("/notifications");
+  await screen.findByText("Chưa có thông báo");
+  const hub: HubConnection = vi.mocked(HubConnectionBuilder.prototype.build)
+    .mock.results[0].value;
+  const listener = vi
+    .mocked(hub.on)
+    .mock.calls.find(([event]) => event === "NotificationsChanged")?.[1];
+  expect(listener).toBeDefined();
+  get.mockClear();
+  unreadCount = 1;
+  listener!();
+  listener!();
+  await screen.findByText("Chưa đọc (1)");
+  expect(get.mock.calls.map(([path]) => path).sort()).toEqual([
+    "/notifications?limit=1",
+    "/notifications?unreadOnly=false",
+  ]);
+});

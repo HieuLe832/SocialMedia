@@ -11,6 +11,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Net;
 using System.Text;
 using SocialMedia.Application.Auth;
+using SocialMedia.Application.Notifications;
 using SocialMedia.Application.Users;
 using SocialMedia.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -81,7 +82,7 @@ if (auth.AccessTokenMinutes <= 0 || auth.RefreshTokenDays <= 0)
 builder.Services.Configure<AuthOptions>(authSection);
 builder.Services.AddSingleton(TimeProvider.System);
 var avatarDirectory = Path.Combine(builder.Environment.ContentRootPath, "uploads", "avatars");
-builder.Services.AddSocialMediaInfrastructure(connectionString, avatarDirectory);
+builder.Services.AddSocialMediaInfrastructure(connectionString, avatarDirectory, builder.Configuration["RabbitMQ:Uri"]);
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -134,6 +135,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<INotificationSignal, NotificationSignal>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.AddSingleton<SystemActivityPublisher>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<SystemActivityPublisher>());

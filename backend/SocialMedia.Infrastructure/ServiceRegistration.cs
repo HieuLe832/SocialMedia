@@ -27,13 +27,18 @@ namespace SocialMedia.Infrastructure;
 
 public static class ServiceRegistration
 {
-    public static IServiceCollection AddSocialMediaInfrastructure(this IServiceCollection services, string connectionString, string avatarDirectory)
+    public static IServiceCollection AddSocialMediaInfrastructure(this IServiceCollection services, string connectionString, string avatarDirectory, string? rabbitUri = null)
     {
         services.AddSingleton<DatabaseMetricsInterceptor>();
         services.AddDbContext<AppDbContext>((provider, options) => options.UseNpgsql(connectionString)
             .AddInterceptors(provider.GetRequiredService<DatabaseMetricsInterceptor>()));
         services.AddScoped<Visibility>();
+        var delivery = new NotificationDelivery(rabbitUri);
+        services.AddSingleton(delivery);
+        if (delivery.Enabled)
+            services.AddHostedService<RabbitNotificationWorker>();
         services.AddScoped<NotificationWriter>();
+        services.AddScoped<NotificationOutbox>();
         services.AddScoped<SocialPairLock>();
         services.AddScoped<NotificationVisibility>();
         services.AddScoped<INotificationStore, EfNotificationStore>();

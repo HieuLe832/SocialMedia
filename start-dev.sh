@@ -26,7 +26,7 @@ case "${1:-}" in
         project="backend/SocialMedia.Api/SocialMedia.Api.csproj"
         migrations="backend/SocialMedia.Infrastructure/SocialMedia.Infrastructure.csproj"
 
-        docker compose up -d --wait db
+        docker compose up -d --wait
         dotnet tool restore
         dotnet restore "$project"
         dotnet build "$project" --no-restore

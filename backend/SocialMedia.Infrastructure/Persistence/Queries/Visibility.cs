@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SocialMedia.Application;
+using SocialMedia.Application.Users;
 using SocialMedia.Api.Data;
 using SocialMedia.Api.Domain;
 
@@ -11,6 +12,17 @@ internal sealed class Visibility(AppDbContext db)
         .Where(user => user.IsActive && !db.Blocks.Any(block =>
             (block.BlockerId == viewerId && block.BlockedId == user.Id) ||
             (block.BlockerId == user.Id && block.BlockedId == viewerId)));
+
+    public async Task<PageResult<UserSummary>> UserPageAsync(Guid viewerId, IQueryable<AppUser> orderedUsers,
+        int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var visibleIds = Users(viewerId).Select(user => user.Id);
+        var users = await orderedUsers.Where(user => visibleIds.Contains(user.Id))
+            .Skip((page - 1) * pageSize).Take(pageSize + 1)
+            .Select(user => new UserSummary(user.Id, user.UserName!, user.DisplayName, user.AvatarUrl))
+            .ToListAsync(cancellationToken);
+        return new PageResult<UserSummary>(users.Take(pageSize).ToArray(), page, pageSize, users.Count > pageSize);
+    }
 
     public IQueryable<Post> Posts(Guid viewerId)
     {

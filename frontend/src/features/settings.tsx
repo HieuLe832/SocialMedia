@@ -1,3 +1,4 @@
+import { notificationQueries } from "../api/notifications";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -74,11 +75,11 @@ const notificationIcon: Record<Notification["type"], MachIconName> = {
 export function Notifications() {
   const [unread, setUnread] = useState(false);
   const query = useCursor<Notification, NotificationPage>(
-    ["notifications", unread],
+    notificationQueries.inbox(unread),
     "/notifications",
     { unreadOnly: unread },
     true,
-    30_000,
+    notificationQueries.pollInterval,
   );
   const readAll = useAction(() => api.write("/notifications/read-all", "POST"));
   return (
